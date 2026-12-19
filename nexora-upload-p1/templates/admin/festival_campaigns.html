@@ -1,0 +1,66 @@
+{% extends 'admin/base.html' %}
+{% block title %}Festival Campaigns{% endblock %}
+{% block content %}
+<div class="top">
+  <div>
+    <span class="admin-kicker">GRAND CELEBRATION &amp; FESTIVAL EVENTS</span>
+    <h1>Festival Campaigns</h1>
+    <p class="sub" style="margin:0">Manage dedicated festival pages, single-offer selection, live preview, schedule dates, and campaign analytics.</p>
+  </div>
+  <div class="admin-actions">
+    <a class="btn pri" href="{{ url_for('admin_festival_edit') }}">{{ icon('plus-lg') }} Create Festival Campaign</a>
+  </div>
+</div>
+
+<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+  <div class="card stat stat--accent"><div class="stat-head">{{ icon('eye') }}<span>Total Festival Views</span></div><b>{{ totals.views }}</b></div>
+  <div class="card stat"><div class="stat-head">{{ icon('star') }}<span>Offer CTA Clicks</span></div><b>{{ totals.clicks }}</b></div>
+  <div class="card stat"><div class="stat-head">{{ icon('inbox') }}<span>Campaign Enquiries</span></div><b>{{ totals.inquiries }}</b></div>
+</div>
+
+<div class="card" style="padding:.4rem">
+  <table>
+    <thead><tr><th>Campaign</th><th>Selected Offer</th><th>Status</th><th>Schedule</th><th>Analytics</th><th></th></tr></thead>
+    <tbody>
+    {% for fc in campaigns %}
+      <tr>
+        <td>
+          <a href="{{ url_for('admin_festival_edit', fid=fc.id) }}"><b>{{ fc.name }}</b></a><br>
+          <small style="color:var(--mut)">/{{ fc.slug }}</small>
+        </td>
+        <td>
+          {% if fc.offer_name %}
+            <b>{{ fc.offer_name }}</b> <span class="tag new">{{ fc.offer_price }}</span>
+          {% else %}
+            <span class="tag">No offer selected</span>
+          {% endif %}
+        </td>
+        <td>
+          <span class="tag {{ 'new' if fc.computed_status=='Active' else ('sample' if fc.computed_status in ('Draft','Scheduled') else '') }}">{{ fc.computed_status }}</span>
+        </td>
+        <td style="font-size:.82rem;color:var(--mut)">
+          Start: {{ fc.start_date or 'Immediate' }}<br>
+          Expiry: {{ fc.expiry_date or 'No expiry' }}
+        </td>
+        <td style="font-size:.82rem;color:var(--mut)">
+          Views: <b>{{ fc.views_count }}</b> · Clicks: <b>{{ fc.cta_clicks }}</b> · Leads: <b>{{ fc.inquiries_count }}</b>
+        </td>
+        <td class="act">
+          <button class="btn sm" type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText(location.origin+'/{{ 'grand-celebration' if fc.slug=='grand-celebration' else 'festival/'~fc.slug }}');this.textContent='Copied'">Copy URL</button>
+          <a class="btn sm" href="{{ url_for('festival_campaign_page', slug=fc.slug) }}?preview=1" target="_blank">{{ icon('eye') }} Preview</a>
+          <a class="btn sm" href="{{ url_for('admin_festival_edit', fid=fc.id) }}">{{ icon('pencil') }} Edit</a>
+          {% if fc.is_active %}
+          <form method="post" action="{{ url_for('admin_festival_toggle', fid=fc.id, act='deactivate') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn sm" type="submit">Deactivate</button></form>
+          {% else %}
+          <form method="post" action="{{ url_for('admin_festival_toggle', fid=fc.id, act='activate') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn sm pri" type="submit">Activate</button></form>
+          {% endif %}
+          <form method="post" action="{{ url_for('admin_festival_delete', fid=fc.id) }}" data-confirm="Delete this festival campaign? This cannot be undone."><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn sm danger" type="submit">{{ icon('trash') }}</button></form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="sub" style="padding:2rem">No festival campaigns yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}{{ fc.name }} — {{ SITE_NAME }}{% endblock %}
+{% block desc %}{{ fc.description }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/grand_celebration.css', v=5) }}">
+{% endblock %}
+{% block cta %}{% endblock %}
+{% block content %}
+{% include 'partials/grand_celebration_content.html' %}
+{% endblock %}
+
+<!-- SECTION 9: DEDICATED GRAND CELEBRATION FOOTER -->
+{% block footer %}
+<footer class="gc-footer" style="--gc-primary:{{ fc.primary_color or '#e8c56b' }};--gc-accent:{{ fc.accent_color or '#faf6ee' }}">
+  <div class="wrap">
+    <div class="gc-foot-grid">
+      <div>
+        <img src="{{ url_for('static', filename='img/logo/logo-wordmark.png') }}" alt="{{ SITE_NAME }}" width="190" height="25" style="height:24px;width:auto">
+        <p style="margin-top:.9rem;color:rgba(250,246,238,.72);font-size:.94rem">{{ fc.name }} — {{ TAGLINE }}</p>
+        <p style="margin-top:1rem"><a class="gc-btn-outline" style="padding:.6rem 1.2rem;font-size:.72rem" href="{{ url_for('home') }}">← Return to NEXORA Website</a></p>
+      </div>
+      <div>
+        <h4>Campaign Sections</h4>
+        <ul>
+          <li><a href="#gc-hero">Grand Celebration</a></li>
+          <li><a href="#gc-intro">Introduction</a></li>
+          <li><a href="#gc-offer">Exclusive ₹2,999 Offer</a></li>
+          <li><a href="#gc-process">Our Process</a></li>
+          <li><a href="#gc-faq">Campaign FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact NEXORA</h4>
+        <ul>
+          {% if site.email %}<li><a href="mailto:{{ site.email }}">{{ site.email }}</a></li>{% endif %}
+          {% if site.phone %}<li><a href="tel:{{ site.phone|replace(' ','') }}">{{ site.phone }}</a></li>{% endif %}
+          {% if wa %}<li><a href="{{ wa_link('Hi NEXORA WEB, I have a question about the Grand Celebration offer.') }}" target="_blank" rel="noopener">WhatsApp</a></li>{% endif %}
+          <li><a href="{{ url_for('contact') }}">Contact Form</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Follow Us</h4>
+        <ul>
+          {% for label, url, ic in socials %}
+          <li><a href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="gc-foot-bottom">
+      <span>© {{ year }} {{ SITE_NAME }}. All rights reserved.</span>
+      <span>{{ fc.name }} Edition</span>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% include 'partials/grand_celebration_scripts.html' %}
+</script>
+{% endblock %}

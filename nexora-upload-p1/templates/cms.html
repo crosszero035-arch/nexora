@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEXORA Visual Editor</title>
+<style>
+body{margin:0;height:100vh;display:grid;grid-template:auto 1fr/230px 1fr 270px;background:#17131f;color:#f3eee4;font:13px system-ui}
+header{grid-column:1/-1;display:flex;gap:6px;padding:8px;flex-wrap:wrap;border-bottom:1px solid #3a3148}
+aside{overflow:auto;padding:10px}main{overflow:auto;text-align:center;background:#0d0a12}
+iframe{width:100%;height:100%;border:0;background:#fff}
+button,select,input,textarea{font:inherit;background:#261f33;color:inherit;border:1px solid #4a3f5c;border-radius:6px;padding:5px 9px}
+button{cursor:pointer}#pub{background:#d4af5a;color:#17131f}label{display:block;margin:8px 0}label>*{display:block;width:100%;box-sizing:border-box}
+#layers div{cursor:pointer;white-space:nowrap;overflow:hidden;padding:2px}#layers div:hover{color:#d4af5a}
+@media(max-width:800px){body{grid-template:auto 45vh auto auto/1fr;height:auto}}
+</style></head><body>
+<header><a href="/admin" style="color:#d4af5a;padding:5px">Dashboard</a>
+<select id="page">{% for p in pages %}<option>{{p}}</option>{% endfor %}</select>
+<select id="dev"><option value="all">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Mobile</option></select>
+<button id="undo">Undo</button><button id="redo">Redo</button><button id="save">Save draft</button><button id="pub">Publish</button>
+<button id="discard">Discard draft</button><select id="vers"></select><span id="msg" role="status"></span></header>
+<aside id="layers"></aside><main><iframe id="f" title="Page preview"></iframe></main><aside id="props">Click anything on the page to edit it.</aside>
+<datalist id="imgs">{% for i in imgs %}<option value="{{i}}">{% endfor %}</datalist>
+<script>var TOKEN={{ token|tojson }}</script>
+<script src="/static/js/cms-apply.js"></script><script src="/static/js/cms-editor.js"></script></body></html>

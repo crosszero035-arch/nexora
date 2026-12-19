@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block title %}Our Team — {{ SITE_NAME }}{% endblock %}
+{% block desc %}Meet the four people behind NEXORA WEB and the roles they bring to each project.{% endblock %}
+{% block content %}
+<div class="team-page team-page--signal" style="--team-hero-bg:{{ site.team_hero_bg or '#07070c' }};--team-section-bg:{{ site.team_section_bg or '#090912' }};--team-card-bg:{{ site.team_card_bg or '#ffffff' }};--team-card-text:{{ site.team_card_text or '#111827' }};--team-card-muted:{{ site.team_card_muted or '#6b7280' }};--team-banner-bg:{{ site.team_banner_bg or '#cfe0f5' }};--team-accent:{{ site.team_accent_color or '#644bb5' }}">
+  <section class="crew-hero" aria-labelledby="crew-title">
+    <div class="team-wrap crew-hero-grid">
+      <div class="crew-copy">
+        <p class="crew-kicker"><span class="crew-live" aria-hidden="true"></span> NEXORA / TEAM SIGNAL <span class="crew-count">04 MEMBERS · 01 CREW</span></p>
+        <h1 id="crew-title">Four minds.<br><em>One build.</em></h1>
+        <p class="crew-intro">Meet the people bringing the ideas, interface, infrastructure and backend together. Every role is part of the process—and the people behind it are right here.</p>
+        <a class="crew-cta" href="{{ url_for('contact') }}">Start a conversation <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="crew-map" aria-hidden="true">
+        <div class="crew-map-orbit crew-map-orbit--outer"></div>
+        <div class="crew-map-orbit crew-map-orbit--inner"></div>
+        <div class="crew-map-center">N</div>
+        <div class="crew-node crew-node--apurva" data-crew-node="0" style="background:{{ site.team_circle_1_bg or '#d7ff57' }};color:{{ site.team_circle_1_fg or '#07070c' }}">{{ site.team_circle_1_label or 'AP' }}</div>
+        <div class="crew-node crew-node--pratik" data-crew-node="1" style="background:{{ site.team_circle_2_bg or '#ff795f' }};color:{{ site.team_circle_2_fg or '#07070c' }}">{{ site.team_circle_2_label or 'PP' }}</div>
+        <div class="crew-node crew-node--vedant" data-crew-node="2" style="background:{{ site.team_circle_3_bg or '#c3b4ff' }};color:{{ site.team_circle_3_fg or '#07070c' }}">{{ site.team_circle_3_label or 'VG' }}</div>
+        <div class="crew-node crew-node--prathmesh" data-crew-node="3" style="background:{{ site.team_circle_4_bg or '#92c7ff' }};color:{{ site.team_circle_4_fg or '#07070c' }}">{{ site.team_circle_4_label or 'PR' }}</div>
+        <span class="crew-map-label">IDEAS → INTERNET</span>
+      </div>
+    </div>
+    <div class="crew-ticker" aria-hidden="true"><div class="crew-ticker-track"><span>DESIGN</span><b>✳</b><span>BACKEND</span><b>✳</b><span>HOSTING</span><b>✳</b><span>CLIENT CARE</span><b>✳</b><span>DMS</span><b>✳</b><span>DESIGN</span><b>✳</b><span>BACKEND</span><b>✳</b><span>HOSTING</span><b>✳</b><span>CLIENT CARE</span><b>✳</b><span>DMS</span><b>✳</b></div></div>
+  </section>
+
+  <section class="crew-roster" aria-labelledby="crew-roster-title">
+    <div class="team-wrap">
+      <div class="crew-section-head">
+        <div><p class="crew-overline">THE PEOPLE BEHIND THE WORK</p><h2 id="crew-roster-title">{{ site.team_heading or 'Meet your crew.' }}</h2></div>
+        <div class="crew-head-actions">
+          <p>{{ site.team_intro or 'Four real people, each with a clear part to play. Click + on any card to view bio and skills.' }}</p>
+          <button type="button" class="crew-flip-all" id="flipAllTeam" aria-pressed="false">Flip all cards ↻</button>
+        </div>
+      </div>
+      <div class="crew-grid nx-profile-grid">
+        {% for member in team %}
+        {% set initials = (member.name.split()[0][0] ~ (member.name.split()[1][0] if member.name.split()|length > 1 else ''))|upper %}
+        <article class="crew-card crew-card--flip nx-profile-card-wrap" tabindex="0" aria-label="{{ member.name }} profile" data-reveal style="--stagger:{{ loop.index0 }}" data-member-idx="{{ loop.index0 }}">
+          <div class="crew-card-inner">
+            <div class="crew-card-face crew-card-front nx-profile-card">
+              <div class="nx-profile-banner">
+                <button type="button" class="nx-profile-plus" aria-label="View {{ member.name }} details" data-flip-trigger>
+                  <span>Profile</span><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+              <div class="nx-profile-avatar-wrap nx-ring--{{ site.team_ring_style or 'rainbow' }}">
+                {% if member.photo %}
+                <img class="nx-profile-avatar" src="{{ member.photo|img }}" alt="{{ member.name }}" loading="lazy">
+                {% else %}
+                <div class="nx-profile-avatar nx-profile-monogram" aria-hidden="true">{{ initials }}</div>
+                {% endif %}
+              </div>
+              <div class="nx-profile-body">
+                <h3>{{ member.name }}</h3>
+                <p class="nx-profile-role">{{ member.position }}</p>
+                <p class="nx-profile-bio">{{ member.short_intro }}</p>
+              </div>
+              <div class="nx-profile-socials" aria-label="{{ member.name }} links">
+                {% if member.instagram %}
+                <a href="{{ member.instagram }}" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+                </a>
+                {% else %}
+                <span class="is-muted" title="Instagram not added"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span>
+                {% endif %}
+                {% if member.linkedin %}
+                <a href="{{ member.linkedin }}" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z"/></svg>
+                </a>
+                {% else %}
+                <span class="is-muted" title="LinkedIn not added"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z"/></svg></span>
+                {% endif %}
+                {% if member.portfolio %}
+                <a href="{{ member.portfolio }}" target="_blank" rel="noopener" aria-label="Portfolio" title="Portfolio Website">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 0 0 18M12 3a14.5 14.5 0 0 1 0 18"/></svg>
+                </a>
+                {% else %}
+                <span class="is-muted" title="Portfolio URL not added"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 0 0 18M12 3a14.5 14.5 0 0 1 0 18"/></svg></span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="crew-card-face crew-card-back nx-profile-card nx-profile-card--back">
+              <div class="nx-profile-back-head">
+                <div>
+                  <h3>{{ member.name }}</h3>
+                  <p class="nx-profile-role">{{ member.position }}</p>
+                </div>
+                <button type="button" class="nx-profile-plus" aria-label="Flip back" data-flip-trigger>×</button>
+              </div>
+              {% if member.biography %}<p class="nx-profile-bio nx-profile-bio--full">{{ member.biography }}</p>{% endif %}
+              {% if member.skills %}
+              <ul class="nx-profile-tags">{% for skill in member.skills.split(',') if skill.strip() %}<li>{{ skill|trim }}</li>{% endfor %}</ul>
+              {% endif %}
+              <div class="nx-profile-socials" aria-label="{{ member.name }} links">
+                {% if member.instagram %}<a href="{{ member.instagram }}" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>{% endif %}
+                {% if member.linkedin %}<a href="{{ member.linkedin }}" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z"/></svg></a>{% endif %}
+                {% if member.portfolio %}<a href="{{ member.portfolio }}" target="_blank" rel="noopener" aria-label="Portfolio" title="Portfolio Website"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 0 0 18M12 3a14.5 14.5 0 0 1 0 18"/></svg></a>{% endif %}
+              </div>
+            </div>
+          </div>
+        </article>
+        {% else %}
+        <p class="empty">Team profiles will appear here once they are added in the admin panel.</p>
+        {% endfor %}
+      </div>
+      <p class="crew-footnote"><span aria-hidden="true">✳</span> Different strengths, shared ownership—from first brief to final build.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

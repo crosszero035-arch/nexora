@@ -1,0 +1,108 @@
+{% extends 'admin/base.html' %}
+{% block title %}{{ 'Edit' if fc else 'Create' }} Festival Campaign{% endblock %}
+{% block content %}
+<p class="sub"><a href="{{ url_for('admin_festivals') }}">← Back to Festival Campaigns</a></p>
+<div class="top">
+  <div>
+    <h1>{{ 'Edit' if fc else 'Create' }} Festival Campaign</h1>
+    <p class="sub" style="margin:0">Configure content, single offer selection, theme colors, images, and schedule.</p>
+  </div>
+  {% if fc %}
+  <div class="admin-actions">
+    <a class="btn" href="{{ url_for('festival_campaign_page', slug=fc.slug) }}?preview=1" target="_blank">{{ icon('eye') }} Live Preview</a>
+  </div>
+  {% endif %}
+</div>
+
+<form class="card" method="post">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+  <div class="group">
+    <h2>Campaign Information</h2>
+    <div class="grid2">
+      <label class="field"><span>Campaign Name *</span><input type="text" name="name" value="{{ fc.name if fc else '' }}" required></label>
+      <label class="field"><span>URL Slug</span><input type="text" name="slug" value="{{ fc.slug if fc else '' }}" placeholder="grand-celebration"></label>
+      <label class="field"><span>Main Headline *</span><input type="text" name="headline" value="{{ fc.headline if fc else 'GRAND CELEBRATION' }}" required></label>
+      <label class="field"><span>Supporting Headline</span><input type="text" name="subheadline" value="{{ fc.subheadline if fc else 'A NEW REASON TO BUILD SOMETHING AMAZING.' }}"></label>
+    </div>
+    <label class="field"><span>Description</span><textarea name="description" rows="2">{{ fc.description if fc else '' }}</textarea></label>
+    <div class="grid2">
+      <label class="field"><span>Intro Section Heading</span><input type="text" name="intro_heading" value="{{ fc.intro_heading if fc else 'A CELEBRATION OF NEW BEGINNINGS.' }}"></label>
+      <label class="field"><span>CTA Button Text</span><input type="text" name="cta_text" value="{{ fc.cta_text if fc else 'CLAIM THIS OFFER' }}"></label>
+    </div>
+    <label class="field"><span>Intro Section Story</span><textarea name="intro_body" rows="3">{{ fc.intro_body if fc else '' }}</textarea></label>
+  </div>
+
+  <div class="group">
+    <h2>Single Offer Selection (One Offer Only)</h2>
+    <div class="grid2">
+      <label class="field"><span>Select Existing Offer / Package</span>
+        <select name="selected_offer_id">
+          <option value="">— No offer selected (shows unavailable state) —</option>
+          {% for o in offers %}
+          <option value="{{ o.id }}" {% if fc and fc.selected_offer_id == o.id %}selected{% endif %}>{{ o.name }} ({{ o.price }})</option>
+          {% endfor %}
+        </select>
+        <small>Only this single selected offer is shown on the public campaign page.</small>
+      </label>
+      <label class="field"><span>CTA Destination</span><input type="text" name="cta_url" value="{{ fc.cta_url if fc else '/contact' }}"></label>
+    </div>
+  </div>
+
+  <div class="group">
+    <h2>Schedule &amp; Status</h2>
+    <div class="grid2">
+      <label class="field"><span>Start Date (YYYY-MM-DD, optional)</span><input type="text" name="start_date" value="{{ fc.start_date if fc else '' }}" placeholder="2026-12-01"></label>
+      <label class="field"><span>Expiry Date (YYYY-MM-DD, optional)</span><input type="text" name="expiry_date" value="{{ fc.expiry_date if fc else '' }}" placeholder="2026-12-31"></label>
+    </div>
+    <label class="field check"><input type="checkbox" name="is_visible" {% if not fc or fc.is_visible %}checked{% endif %}><span>Campaign visible when active</span></label>
+  </div>
+
+  <div class="group">
+    <h2>Campaign Theme &amp; Photography</h2>
+    <div class="grid2">
+      <label class="field"><span>Theme Name</span><input type="text" name="theme_name" value="{{ fc.theme_name if fc else 'Grand Celebration' }}"></label>
+      <label class="field"><span>Hero Image URL</span><input type="text" name="hero_image" value="{{ fc.hero_image if fc else 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=2200&q=85' }}"></label>
+      <label class="field"><span>Intro Atmosphere Image URL</span><input type="text" name="bg_image" value="{{ fc.bg_image if fc else 'https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1800&q=85' }}"></label>
+      <label class="field"><span>Offer Backdrop Image URL</span><input type="text" name="lights_image" value="{{ fc.lights_image if fc else 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1800&q=85' }}"></label>
+      <label class="field"><span>Why NEXORA Image URL</span><input type="text" name="concert_image" value="{{ fc.concert_image if fc else 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1800&q=85' }}"></label>
+    </div>
+    <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+      <label class="field"><span>Primary Gold</span><input type="color" name="primary_color" value="{{ fc.primary_color if fc else '#e8c56b' }}"></label>
+      <label class="field"><span>Secondary Gold</span><input type="color" name="secondary_color" value="{{ fc.secondary_color if fc else '#d4a84f' }}"></label>
+      <label class="field"><span>Background</span><input type="color" name="bg_color" value="{{ fc.bg_color if fc else '#050508' }}"></label>
+      <label class="field"><span>Text Accent</span><input type="color" name="accent_color" value="{{ fc.accent_color if fc else '#faf6ee' }}"></label>
+    </div>
+  </div>
+
+  <div class="group">
+    <h2>Section Visibility &amp; Headings</h2>
+    <div style="display:flex;gap:1.1rem;flex-wrap:wrap;margin-bottom:1rem">
+      <label class="field check" style="margin:0"><input type="checkbox" name="hero_on" {% if sec.get('hero_on', True) %}checked{% endif %}><span>Hero</span></label>
+      <label class="field check" style="margin:0"><input type="checkbox" name="intro_on" {% if sec.get('intro_on', True) %}checked{% endif %}><span>Introduction</span></label>
+      <label class="field check" style="margin:0"><input type="checkbox" name="offer_on" {% if sec.get('offer_on', True) %}checked{% endif %}><span>Exclusive Offer</span></label>
+      <label class="field check" style="margin:0"><input type="checkbox" name="benefits_on" {% if sec.get('benefits_on', True) %}checked{% endif %}><span>What You Get</span></label>
+      <label class="field check" style="margin:0"><input type="checkbox" name="why_on" {% if sec.get('why_on', True) %}checked{% endif %}><span>Why NEXORA</span></label>
+      <label class="field check" style="margin:0"><input type="checkbox" name="process_on" {% if sec.get('process_on', True) %}checked{% endif %}><span>Our Process</span></label>
+      <label class="field check" style="margin:0"><input type="checkbox" name="faq_on" {% if sec.get('faq_on', True) %}checked{% endif %}><span>Campaign FAQ</span></label>
+      <label class="field check" style="margin:0"><input type="checkbox" name="cta_on" {% if sec.get('cta_on', True) %}checked{% endif %}><span>Final CTA</span></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>Benefits Heading</span><input type="text" name="benefits_heading" value="{{ sec.get('benefits_heading', 'EVERYTHING YOU NEED TO GO DIGITAL.') }}"></label>
+      <label class="field"><span>Why NEXORA Heading</span><input type="text" name="why_heading" value="{{ sec.get('why_heading', 'CREATIVE THINKING. DIGITAL EXCELLENCE.') }}"></label>
+      <label class="field"><span>Process Heading</span><input type="text" name="process_heading" value="{{ sec.get('process_heading', 'FROM IDEA TO ONLINE PRESENCE.') }}"></label>
+      <label class="field"><span>FAQ Heading</span><input type="text" name="faq_heading" value="{{ sec.get('faq_heading', 'Questions About Grand Celebration.') }}"></label>
+      <label class="field"><span>Final CTA Heading</span><input type="text" name="cta_heading" value="{{ sec.get('cta_heading', 'YOUR NEXT BIG STEP STARTS HERE.') }}"></label>
+      <label class="field"><span>Final CTA Subtitle</span><input type="text" name="cta_body" value="{{ sec.get('cta_body', 'Let’s build your digital presence with NEXORA.') }}"></label>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem">
+    <button class="btn" type="submit" name="save_mode" value="draft">Save Draft</button>
+    {% if fc %}<a class="btn" href="{{ url_for('festival_campaign_page', slug=fc.slug) }}?preview=1" target="_blank">{{ icon('eye') }} Preview Campaign</a>{% endif %}
+    <button class="btn pri" type="submit" name="save_mode" value="publish">Publish Campaign</button>
+    {% if fc %}<button class="btn danger" type="submit" name="save_mode" value="unpublish">Unpublish Campaign</button>{% endif %}
+    <a class="btn" href="{{ url_for('admin_festivals') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

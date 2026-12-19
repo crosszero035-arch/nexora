@@ -1,0 +1,272 @@
+<div class="gc-page" style="--gc-primary:{{ fc.primary_color or '#e8c56b' }};--gc-secondary:{{ fc.secondary_color or '#d4a84f' }};--gc-bg:{{ fc.bg_color or '#050508' }};--gc-accent:{{ fc.accent_color or '#faf6ee' }}">
+  <canvas id="gcParticles" aria-hidden="true"></canvas>
+
+  {% if is_preview %}
+  <div style="position:relative;z-index:30;margin-top:72px;padding:.65rem 1rem;background:rgba(232,197,107,.16);border-bottom:1px solid rgba(232,197,107,.4);text-align:center;font-size:.86rem;font-weight:700">
+    Admin Live Preview Mode — Draft changes are not published yet.
+  </div>
+  {% endif %}
+
+  <!-- SECTION 1: HERO EXPERIENCE -->
+  {% if sec.get('hero_on', True) %}
+  <section class="gc-hero" id="gc-hero" aria-labelledby="gcHeroTitle">
+    {% if fc.hero_image %}
+    <img class="gc-hero-bg" src="{{ fc.hero_image }}" alt="{{ fc.name }} celebration" loading="eager">
+    {% endif %}
+
+    <!-- GRAND FINALE ROYAL CANOPY -->
+    <div class="gc-canopy" id="gcCanopy" aria-hidden="true">
+      <svg class="gc-canopy-wires" viewBox="0 0 1440 120" preserveAspectRatio="none">
+        <defs>
+          <radialGradient id="gcBulbGlow"><stop offset="0%" stop-color="#fff8d6"/><stop offset="55%" stop-color="#e8c56b"/><stop offset="100%" stop-color="#e8c56b" stop-opacity="0"/></radialGradient>
+        </defs>
+        <path d="M0,12 Q240,82 480,18 T960,18 T1440,12" fill="none" stroke="rgba(232,197,107,0.55)" stroke-width="1.4"/>
+        <path d="M0,4 Q360,54 720,14 T1440,8" fill="none" stroke="rgba(250,246,238,0.28)" stroke-width="1"/>
+        {% for fx in [70, 150, 240, 330, 420, 520, 620, 720, 820, 920, 1020, 1120, 1210, 1300, 1380] %}
+        <circle class="gc-fairy-bulb" cx="{{ fx }}" cy="{{ 42 if loop.index is odd else 22 }}" r="5.5" fill="url(#gcBulbGlow)" style="--d:{{ (loop.index0 * 0.19)|round(2) }}s"/>
+        {% endfor %}
+      </svg>
+
+      <!-- Left Chandelier -->
+      <div class="gc-chandelier gc-chandelier--left">
+        <svg viewBox="0 0 220 260" width="190" height="225">
+          <defs>
+            <linearGradient id="gcGoldL" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff6d6"/><stop offset="50%" stop-color="#e8c56b"/><stop offset="100%" stop-color="#9e7422"/></linearGradient>
+            <radialGradient id="gcHaloL"><stop offset="0%" stop-color="#fff3c4" stop-opacity="0.7"/><stop offset="100%" stop-color="#e8c56b" stop-opacity="0"/></radialGradient>
+          </defs>
+          <line x1="110" y1="0" x2="110" y2="48" stroke="#e8c56b" stroke-width="2"/>
+          <circle cx="110" cy="118" r="88" fill="url(#gcHaloL)"/>
+          <ellipse cx="110" cy="64" rx="46" ry="10" fill="none" stroke="url(#gcGoldL)" stroke-width="2.5"/>
+          <ellipse cx="110" cy="96" rx="74" ry="14" fill="none" stroke="url(#gcGoldL)" stroke-width="3"/>
+          <ellipse cx="110" cy="132" rx="50" ry="10" fill="none" stroke="url(#gcGoldL)" stroke-width="2"/>
+          {% for dx in [44, 68, 92, 110, 128, 152, 176] %}
+          <line x1="{{ dx }}" y1="96" x2="{{ dx }}" y2="{{ 154 if dx==110 else 138 }}" stroke="#e8c56b" stroke-width="1"/>
+          <polygon points="{{ dx }},{{ 166 if dx==110 else 148 }} {{ dx-4 }},{{ 156 if dx==110 else 140 }} {{ dx+4 }},{{ 156 if dx==110 else 140 }}" fill="#fff8dc"/>
+          {% endfor %}
+          {% for cx in [52, 82, 110, 138, 168] %}
+          <circle class="gc-candle-glow" cx="{{ cx }}" cy="84" r="5" fill="#fff7cc"/>
+          {% endfor %}
+        </svg>
+      </div>
+
+      <!-- Center Grand Chandelier -->
+      <div class="gc-chandelier gc-chandelier--center">
+        <svg viewBox="0 0 280 280" width="240" height="240">
+          <defs>
+            <linearGradient id="gcGoldC" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff9e2"/><stop offset="48%" stop-color="#e8c56b"/><stop offset="100%" stop-color="#8c6318"/></linearGradient>
+            <radialGradient id="gcHaloC"><stop offset="0%" stop-color="#fff4c8" stop-opacity="0.78"/><stop offset="100%" stop-color="#e8c56b" stop-opacity="0"/></radialGradient>
+          </defs>
+          <line x1="140" y1="0" x2="140" y2="36" stroke="#e8c56b" stroke-width="2.5"/>
+          <circle cx="140" cy="122" r="115" fill="url(#gcHaloC)"/>
+          <ellipse cx="140" cy="52" rx="58" ry="12" fill="none" stroke="url(#gcGoldC)" stroke-width="2.8"/>
+          <ellipse cx="140" cy="88" rx="96" ry="18" fill="none" stroke="url(#gcGoldC)" stroke-width="3.5"/>
+          <ellipse cx="140" cy="126" rx="68" ry="13" fill="none" stroke="url(#gcGoldC)" stroke-width="2.4"/>
+          <ellipse cx="140" cy="158" rx="34" ry="8" fill="none" stroke="url(#gcGoldC)" stroke-width="2"/>
+          {% for dx in [54, 78, 102, 122, 140, 158, 178, 202, 226] %}
+          <line x1="{{ dx }}" y1="88" x2="{{ dx }}" y2="{{ 186 if dx==140 else (164 if dx in (102,178) else 142) }}" stroke="#e8c56b" stroke-width="1.1"/>
+          <polygon points="{{ dx }},{{ 198 if dx==140 else (174 if dx in (102,178) else 152) }} {{ dx-4.5 }},{{ 186 if dx==140 else (164 if dx in (102,178) else 142) }} {{ dx+4.5 }},{{ 186 if dx==140 else (164 if dx in (102,178) else 142) }}" fill="#fffbeb"/>
+          {% endfor %}
+          {% for cx in [60, 92, 118, 140, 162, 188, 220] %}
+          <circle class="gc-candle-glow" cx="{{ cx }}" cy="76" r="5.5" fill="#fff7cc"/>
+          {% endfor %}
+        </svg>
+      </div>
+
+      <!-- Right Chandelier -->
+      <div class="gc-chandelier gc-chandelier--right">
+        <svg viewBox="0 0 220 260" width="190" height="225">
+          <defs>
+            <linearGradient id="gcGoldR" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff6d6"/><stop offset="50%" stop-color="#e8c56b"/><stop offset="100%" stop-color="#9e7422"/></linearGradient>
+            <radialGradient id="gcHaloR"><stop offset="0%" stop-color="#fff3c4" stop-opacity="0.7"/><stop offset="100%" stop-color="#e8c56b" stop-opacity="0"/></radialGradient>
+          </defs>
+          <line x1="110" y1="0" x2="110" y2="48" stroke="#e8c56b" stroke-width="2"/>
+          <circle cx="110" cy="118" r="88" fill="url(#gcHaloR)"/>
+          <ellipse cx="110" cy="64" rx="46" ry="10" fill="none" stroke="url(#gcGoldR)" stroke-width="2.5"/>
+          <ellipse cx="110" cy="96" rx="74" ry="14" fill="none" stroke="url(#gcGoldR)" stroke-width="3"/>
+          <ellipse cx="110" cy="132" rx="50" ry="10" fill="none" stroke="url(#gcGoldR)" stroke-width="2"/>
+          {% for dx in [44, 68, 92, 110, 128, 152, 176] %}
+          <line x1="{{ dx }}" y1="96" x2="{{ dx }}" y2="{{ 154 if dx==110 else 138 }}" stroke="#e8c56b" stroke-width="1"/>
+          <polygon points="{{ dx }},{{ 166 if dx==110 else 148 }} {{ dx-4 }},{{ 156 if dx==110 else 140 }} {{ dx+4 }},{{ 156 if dx==110 else 140 }}" fill="#fff8dc"/>
+          {% endfor %}
+          {% for cx in [52, 82, 110, 138, 168] %}
+          <circle class="gc-candle-glow" cx="{{ cx }}" cy="84" r="5" fill="#fff7cc"/>
+          {% endfor %}
+        </svg>
+      </div>
+
+      <!-- Hanging 3D Golden Stars on Delicate Threads -->
+      {% for sx, sy, sscale, sdur in [('7%', '120px', 1, '4.8s'), ('26%', '88px', 0.85, '5.4s'), ('39%', '112px', 0.72, '4.3s'), ('61%', '108px', 0.78, '5.1s'), ('74%', '84px', 0.9, '4.6s'), ('92%', '122px', 1, '5.6s')] %}
+      <div class="gc-star-drop" style="left:{{ sx }};height:{{ sy }};--sscale:{{ sscale }};--sdur:{{ sdur }}">
+        <span class="gc-star-thread"></span>
+        <svg class="gc-star-3d" viewBox="0 0 60 60" width="38" height="38">
+          <defs>
+            <linearGradient id="gcStarG{{ loop.index }}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbe6"/><stop offset="50%" stop-color="#e8c56b"/><stop offset="100%" stop-color="#8c6216"/></linearGradient>
+          </defs>
+          <polygon points="30,4 37,21 56,22 41,34 46,52 30,42 14,52 19,34 4,22 23,21" fill="url(#gcStarG{{ loop.index }})" stroke="#fff7d1" stroke-width="1"/>
+        </svg>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="gc-hero-in">
+      <span class="gc-kicker">{{ fc.theme_name or 'Grand Celebration' }}</span>
+      <h1 id="gcHeroTitle">{{ fc.headline or 'GRAND CELEBRATION' }}</h1>
+      <p class="gc-subhead">{{ fc.subheadline or 'A NEW REASON TO BUILD SOMETHING AMAZING.' }}</p>
+      <p class="gc-desc">{{ fc.description }}</p>
+      <div class="gc-actions">
+        <a class="gc-btn-gold" href="#gc-offer" data-scroll>EXPLORE THE OFFER</a>
+        <a class="gc-btn-outline" href="{{ url_for('about') }}">DISCOVER NEXORA</a>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- SECTION 2: CELEBRATION INTRODUCTION -->
+  {% if sec.get('intro_on', True) %}
+  <section class="gc-section" id="gc-intro" aria-labelledby="gcIntroTitle">
+    <div class="wrap gc-intro-grid">
+      <div class="gc-intro-copy" data-reveal>
+        <p class="gc-eyebrow">NEXORA FESTIVAL EDITION</p>
+        <h2 id="gcIntroTitle">{{ fc.intro_heading or 'A CELEBRATION OF NEW BEGINNINGS.' }}</h2>
+        <p>{{ fc.intro_body or 'Every milestone deserves a remarkable home online. Celebrate with NEXORA and launch a crisp, modern digital presence tailored to your business.' }}</p>
+      </div>
+      <div class="gc-frame" data-reveal>
+        {% if fc.bg_image %}
+        <img src="{{ fc.bg_image }}" alt="Grand celebration atmosphere" loading="lazy">
+        {% endif %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- SECTION 3: EXCLUSIVE MEGA DISCOUNT (SINGLE ₹2,999 OFFER ONLY) -->
+  {% if sec.get('offer_on', True) %}
+  <section class="gc-offer-band" id="gc-offer" aria-labelledby="gcOfferTitle">
+    {% if fc.lights_image %}
+    <img class="gc-offer-bg" src="{{ fc.lights_image }}" alt="" loading="lazy">
+    {% endif %}
+    <div class="wrap center">
+      <p class="gc-eyebrow">EXCLUSIVE MEGA DISCOUNT</p>
+      <h2 id="gcOfferTitle" style="font-family:var(--serif);font-size:clamp(2rem,4.2vw,3.3rem);font-weight:300">One Focused Package. Zero Clutter.</h2>
+
+      {% if selected_offer and campaign_eligible %}
+      <article class="gc-single-card" data-reveal>
+        <span class="gc-kicker">LIMITED FESTIVAL OFFER</span>
+        <h3 class="gc-offer-title">{{ selected_offer.name }}</h3>
+        <div class="gc-offer-price">{{ selected_offer.price }}</div>
+        <p class="gc-offer-desc">{{ selected_offer.description }}</p>
+        <a class="gc-btn-gold" href="{{ url_for('festival_claim', fid=fc.id) }}">{{ fc.cta_text or 'CLAIM THIS OFFER' }} →</a>
+      </article>
+      {% else %}
+      <div class="gc-single-card" data-reveal>
+        <h3 class="gc-offer-title">Offer Currently Unavailable</h3>
+        <p class="gc-offer-desc">This festival offer is not active right now. Explore our regular services or contact NEXORA directly.</p>
+        <a class="gc-btn-outline" href="{{ url_for('contact') }}">Contact NEXORA</a>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- SECTION 4: WHAT YOU GET -->
+  {% if sec.get('benefits_on', True) and selected_offer and selected_offer.features and campaign_eligible %}
+  <section class="gc-section" id="gc-benefits" aria-labelledby="gcBenefitsTitle">
+    <div class="wrap">
+      <div class="gc-sec-head" data-reveal>
+        <p class="gc-eyebrow">WHAT YOU GET</p>
+        <h2 id="gcBenefitsTitle">{{ sec.get('benefits_heading') or 'EVERYTHING YOU NEED TO GO DIGITAL.' }}</h2>
+      </div>
+      <div class="gc-benefits-grid">
+        {% for feat in selected_offer.features.splitlines() if feat.strip() %}
+        <div class="gc-benefit-card" data-reveal style="--stagger:{{ loop.index0 }}">
+          <span class="gc-benefit-num">{{ '%02d'|format(loop.index) }}</span>
+          <h3>{{ feat|trim }}</h3>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- SECTION 5: WHY CHOOSE NEXORA -->
+  {% if sec.get('why_on', True) %}
+  <section class="gc-section" id="gc-why" style="border-top:1px solid rgba(255,255,255,.08)" aria-labelledby="gcWhyTitle">
+    <div class="wrap gc-intro-grid">
+      <div class="gc-frame" data-reveal>
+        {% if fc.concert_image %}
+        <img src="{{ fc.concert_image }}" alt="NEXORA creative studio celebration" loading="lazy">
+        {% endif %}
+      </div>
+      <div class="gc-intro-copy" data-reveal>
+        <p class="gc-eyebrow">WHY CHOOSE NEXORA</p>
+        <h2 id="gcWhyTitle">{{ sec.get('why_heading') or 'CREATIVE THINKING. DIGITAL EXCELLENCE.' }}</h2>
+        <p style="margin-bottom:1.1rem">{{ site.about_text }}</p>
+        <ul style="list-style:none;padding:0;display:grid;gap:.5rem;color:rgba(250,246,238,.86)">
+          <li>✦ Creative website development</li>
+          <li>✦ Modern design approach</li>
+          <li>✦ Business-focused solutions</li>
+          <li>✦ Responsive experiences across all devices</li>
+          <li>✦ Dedicated project support</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- SECTION 6: OUR PROCESS -->
+  {% if sec.get('process_on', True) %}
+  <section class="gc-section" id="gc-process" style="border-top:1px solid rgba(255,255,255,.08)" aria-labelledby="gcProcessTitle">
+    <div class="wrap">
+      <div class="gc-sec-head center" data-reveal>
+        <p class="gc-eyebrow">OUR PROCESS</p>
+        <h2 id="gcProcessTitle">{{ sec.get('process_heading') or 'FROM IDEA TO ONLINE PRESENCE.' }}</h2>
+      </div>
+      <div class="gc-process-grid">
+        <div class="gc-step" data-reveal style="--stagger:0"><span class="gc-step-num">01</span><h3>Understanding Your Requirements</h3><p>We align on your business goals, audience, and essential pages.</p></div>
+        <div class="gc-step" data-reveal style="--stagger:1"><span class="gc-step-num">02</span><h3>Designing Your Website</h3><p>We craft a clean, modern interface tailored to your brand.</p></div>
+        <div class="gc-step" data-reveal style="--stagger:2"><span class="gc-step-num">03</span><h3>Development and Refinement</h3><p>Responsive build, contact integration, and careful cross-device polish.</p></div>
+        <div class="gc-step" data-reveal style="--stagger:3"><span class="gc-step-num">04</span><h3>Launching Your Website</h3><p>Deployment support so your website goes live smoothly.</p></div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- SECTION 7: CAMPAIGN FAQ -->
+  {% if sec.get('faq_on', True) %}
+  <section class="gc-section" id="gc-faq" style="border-top:1px solid rgba(255,255,255,.08)" aria-labelledby="gcFaqTitle">
+    <div class="wrap">
+      <div class="gc-sec-head center" data-reveal>
+        <p class="gc-eyebrow">CAMPAIGN FAQ</p>
+        <h2 id="gcFaqTitle">{{ sec.get('faq_heading') or 'Questions About Grand Celebration.' }}</h2>
+      </div>
+      <div class="gc-faq-list">
+        <details class="gc-faq-item" open><summary>What is included in the {{ selected_offer.price if selected_offer else '₹2,999' }} offer?<span aria-hidden="true">+</span></summary><div class="gc-faq-ans">The {{ selected_offer.name if selected_offer else 'Grand Celebration Website Offer' }} includes professional website design, responsive layouts, modern UX, business-focused sections, contact/inquiry integration, and deployment support.</div></details>
+        <details class="gc-faq-item"><summary>How can I claim this offer?<span aria-hidden="true">+</span></summary><div class="gc-faq-ans">Click “{{ fc.cta_text or 'CLAIM THIS OFFER' }}” or “GET STARTED NOW” to send your project details through our contact form or connect on WhatsApp.</div></details>
+        <details class="gc-faq-item"><summary>How does the website development process work?<span aria-hidden="true">+</span></summary><div class="gc-faq-ans">We follow four clear steps: understanding your requirements, designing your website, development and refinement, and launching your website.</div></details>
+        <details class="gc-faq-item"><summary>How can I contact NEXORA?<span aria-hidden="true">+</span></summary><div class="gc-faq-ans">Reach us via the Contact page{% if site.email %}, email at {{ site.email }}{% endif %}{% if site.phone %}, or phone at {{ site.phone }}{% endif %}.</div></details>
+        <details class="gc-faq-item"><summary>When does the campaign end?<span aria-hidden="true">+</span></summary><div class="gc-faq-ans">{% if fc.expiry_date %}This Grand Celebration offer is scheduled through {{ fc.expiry_date }}.{% else %}This is a limited-time festival campaign managed directly by NEXORA.{% endif %}</div></details>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- SECTION 8: FINAL CALL TO ACTION -->
+  {% if sec.get('cta_on', True) %}
+  <section class="gc-final-cta" id="gc-cta" aria-labelledby="gcFinalTitle">
+    {% if fc.hero_image %}
+    <img class="gc-final-bg" src="{{ fc.hero_image }}" alt="" loading="lazy">
+    {% endif %}
+    <div class="gc-final-in" data-reveal>
+      <p class="gc-eyebrow">READY TO LAUNCH?</p>
+      <h2 id="gcFinalTitle">{{ sec.get('cta_heading') or 'YOUR NEXT BIG STEP STARTS HERE.' }}</h2>
+      <p>{{ sec.get('cta_body') or 'Let’s build your digital presence with NEXORA.' }}</p>
+      <div class="gc-actions">
+        <a class="gc-btn-gold" href="{{ url_for('festival_claim', fid=fc.id) }}">GET STARTED NOW →</a>
+        {% if wa %}
+        <a class="gc-btn-outline" href="{{ wa_link('Hi NEXORA WEB, I am interested in the ' ~ fc.name ~ ' (' ~ (selected_offer.name if selected_offer else 'website offer') ~ ').') }}" target="_blank" rel="noopener">WhatsApp NEXORA</a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+</div>
