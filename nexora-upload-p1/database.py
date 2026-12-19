@@ -264,7 +264,8 @@ def _adapt_sql(sql):
     """Translate SQLite placeholders/upserts to Postgres when DATABASE_URL is configured."""
     if not IS_POSTGRES:
         return sql
-    s = sql.replace("?", "%s")
+    # Literal % (e.g. LIKE 's:%') must be doubled for psycopg2's pyformat params.
+    s = sql.replace("%", "%%").replace("?", "%s")
     if re.search(r"INSERT\s+OR\s+REPLACE\s+INTO\s+settings", s, re.I):
         s = re.sub(r"INSERT\s+OR\s+REPLACE\s+INTO\s+settings", "INSERT INTO settings", s, flags=re.I)
         s = s.rstrip().rstrip(";") + " ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
@@ -432,6 +433,19 @@ POSTS = [
 ]
 
 
+class _PgInitCursor:
+    """psycopg2's C cursor rejects new attributes, so lastrowid lives on this proxy."""
+    def __init__(self, cur, lastrowid=0):
+        self._cur = cur
+        self.lastrowid = lastrowid
+
+    def __getattr__(self, name):
+        return getattr(self._cur, name)
+
+    def __iter__(self):
+        return iter(self._cur)
+
+
 class _PgInitWrap:
     """Adapter so init_db seed statements run identically on SQLite and Neon Postgres."""
     def __init__(self, conn):
@@ -441,16 +455,17 @@ class _PgInitWrap:
         cur = self.conn.cursor(cursor_factory=psycopg2.extensions.cursor)
         adapted = _adapt_sql(sql)
         if adapted.lstrip().upper().startswith("INSERT") and "ON CONFLICT" not in adapted.upper() and "RETURNING" not in adapted.upper():
+            # Savepoint keeps earlier seed rows when a table has no id column.
+            cur.execute("SAVEPOINT nx_ins")
             try:
                 cur.execute(adapted.rstrip().rstrip(";") + " RETURNING id", args)
                 row = cur.fetchone()
-                cur._pg_lastrowid = row[0] if row else 0
-                return cur
+                cur.execute("RELEASE SAVEPOINT nx_ins")
+                return _PgInitCursor(cur, row[0] if row else 0)
             except Exception:
-                self.conn.rollback()
+                cur.execute("ROLLBACK TO SAVEPOINT nx_ins")
         cur.execute(adapted, args)
-        cur._pg_lastrowid = 0
-        return cur
+        return _PgInitCursor(cur)
 
     def executemany(self, sql, seq):
         cur = self.conn.cursor(cursor_factory=psycopg2.extensions.cursor)
@@ -475,6 +490,9 @@ def init_db(app):
                 cur.execute(stmt)
         raw.commit()
         con = _PgInitWrap(raw)
+
+        def ensure_column(table, name, definition):
+            con.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {definition}")
     else:
         os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
         con = sqlite3.connect(DB_PATH)
@@ -485,6 +503,7 @@ def init_db(app):
             if name not in columns:
                 con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
 
+    if True:
         ensure_column("projects", "published", "INTEGER DEFAULT 1")
         ensure_column("projects", "desktop_image", "TEXT")
         ensure_column("projects", "mobile_image", "TEXT")

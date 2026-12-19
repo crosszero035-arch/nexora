@@ -16,6 +16,7 @@ from campaign_engine import (
     safe_json_loads,
 )
 from database import execute, now, query, unique_slug
+import ai_gateway
 
 ALLOWED_SITE_KEYS = {"hero_title", "hero_description", "tagline", "about_text", "cta_title"}
 ALLOWED_ACTIONS = {
@@ -44,6 +45,8 @@ def get_ai_provider_status():
     env_map = {"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY", "groq": "GROQ_API_KEY"}
     env_name = env_map.get(provider, "GEMINI_API_KEY")
     configured = bool(os.environ.get(env_name, "").strip())
+    if not configured and ai_gateway.gateway_token():
+        env_name, configured = "Vercel AI Gateway (OIDC)", True
     return {"provider": provider, "model": model, "env_name": env_name, "configured": configured}
 
 
@@ -66,6 +69,10 @@ def _snapshot_site_for_ai():
 
 
 def _call_llm_json(provider, model, system_prompt, user_prompt):
+    key_env = {"gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY"}.get(provider, "OPENAI_API_KEY")
+    if provider == "gateway" or (not os.environ.get(key_env, "").strip() and ai_gateway.gateway_token()):
+        messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}]
+        return ai_gateway.gateway_chat(messages, ai_gateway.gateway_model(provider, model), 900, 0.25), None
     if provider == "gemini":
         key = os.environ.get("GEMINI_API_KEY", "").strip()
         if not key:
