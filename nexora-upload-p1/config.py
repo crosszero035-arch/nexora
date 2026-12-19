@@ -43,9 +43,11 @@ CONTACT = {
 # ---------------------------------------------------------------
 # 2) ADMIN LOGIN   →  http://127.0.0.1:5000/admin
 # ---------------------------------------------------------------
-# Change this BEFORE you ever put the site online.
-# (You can also change it later inside the admin panel → Security.)
-ADMIN_PASSWORD = "NEXORA#000"
+# Never put a password in this file. Set the ADMIN_PASSWORD environment
+# variable (Vercel → Project → Settings → Environment Variables, or a local
+# .env file). It is hashed into the database on first start; change it later
+# inside the admin panel → Security. Without it, admin login stays disabled.
+ADMIN_PASSWORD = ""
 
 # ---------------------------------------------------------------
 # 3) GET CONTACT-FORM MESSAGES BY E-MAIL (optional)

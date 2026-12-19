@@ -31,6 +31,7 @@ import config
 import database as db
 import campaign_engine as ce
 import nexora_ai as nai
+import ai_gateway
 from database import execute, query
 from icons_data import ICONS
 
@@ -93,10 +94,10 @@ app.teardown_appcontext(db.close_db)
 
 # Bootstrap a secure server-side password hash for a first-time installation.
 # Existing installations keep their existing hash.
-_initial_admin_pw = os.environ.get("ADMIN_PASSWORD", "").strip() or config.ADMIN_PASSWORD
+_initial_admin_pw = os.environ.get("ADMIN_PASSWORD", "").strip() or config.ADMIN_PASSWORD.strip()
 with app.app_context():
     migrated = query("SELECT 1 FROM settings WHERE key='admin_initial_password_migrated'", one=True)
-    if migrated is None:
+    if migrated is None and _initial_admin_pw:
         execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_password_hash', ?)",
                 (generate_password_hash(_initial_admin_pw),))
         execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('s:must_change_password', '1')")
@@ -704,6 +705,14 @@ def build_nexora_context(cfg):
 def _call_ai_provider(provider, model, system_prompt, history, user_msg, max_tokens):
     """Call the configured AI provider using server-side env credentials."""
     provider = (provider or "gemini").lower()
+    key_env = {"gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY"}.get(provider, "OPENAI_API_KEY")
+    if provider == "gateway" or (not os.environ.get(key_env, "").strip() and ai_gateway.gateway_token()):
+        messages = [{"role": "system", "content": system_prompt}]
+        for h in history:
+            messages.append({"role": "assistant" if h["role"] == "assistant" else "user", "content": h["text"]})
+        messages.append({"role": "user", "content": user_msg})
+        reply = ai_gateway.gateway_chat(messages, ai_gateway.gateway_model(provider, model), max_tokens, 0.55, timeout=20)
+        return (reply or "I couldn't generate a reply right now."), None, 200
     if provider == "gemini":
         api_key = os.environ.get("GEMINI_API_KEY", "").strip()
         if not api_key:
@@ -933,7 +942,10 @@ def check_password(pw):
     row = query("SELECT value FROM settings WHERE key='admin_password_hash'", one=True)
     if row:
         return check_password_hash(row["value"], pw)
-    return hmac.compare_digest(pw.encode(), config.ADMIN_PASSWORD.encode())
+    fallback = _initial_admin_pw
+    if not fallback or not pw:
+        return False
+    return hmac.compare_digest(pw.encode(), fallback.encode())
 
 
 @app.route("/admin/login", methods=["GET", "POST"])
