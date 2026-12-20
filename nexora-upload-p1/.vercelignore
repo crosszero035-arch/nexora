@@ -1,0 +1,7 @@
+.venv-local
+venv
+__pycache__
+instance/.env
+instance/secret.key
+instance/nexora.db
+instance/backups
