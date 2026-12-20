@@ -8,13 +8,18 @@ from datetime import datetime
 from flask import g
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
-DB_PATH = os.path.join(BASE_DIR, "instance", "nexora.db")
+# Vercel's deployment filesystem is read-only; only /tmp is writable there.
+DB_PATH = (os.path.join("/tmp", "nexora", "nexora.db") if os.environ.get("VERCEL")
+           else os.path.join(BASE_DIR, "instance", "nexora.db"))
 DATABASE_URL = (os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL") or "").strip()
 IS_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
 
 if IS_POSTGRES:
     import psycopg2
     import psycopg2.extras
+
+    class _InitCursor(psycopg2.extensions.cursor):
+        _pg_lastrowid = 0
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
@@ -264,7 +269,8 @@ def _adapt_sql(sql):
     """Translate SQLite placeholders/upserts to Postgres when DATABASE_URL is configured."""
     if not IS_POSTGRES:
         return sql
-    s = sql.replace("?", "%s")
+    # psycopg2 treats bare % as a placeholder (e.g. LIKE 's:%'), so escape it first.
+    s = sql.replace("%", "%%").replace("?", "%s")
     if re.search(r"INSERT\s+OR\s+REPLACE\s+INTO\s+settings", s, re.I):
         s = re.sub(r"INSERT\s+OR\s+REPLACE\s+INTO\s+settings", "INSERT INTO settings", s, flags=re.I)
         s = s.rstrip().rstrip(";") + " ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
@@ -438,22 +444,26 @@ class _PgInitWrap:
         self.conn = conn
 
     def execute(self, sql, args=()):
-        cur = self.conn.cursor(cursor_factory=psycopg2.extensions.cursor)
+        # Plain psycopg2 cursors have no __dict__, so a subclass is needed to carry _pg_lastrowid.
+        cur = self.conn.cursor(cursor_factory=_InitCursor)
         adapted = _adapt_sql(sql)
         if adapted.lstrip().upper().startswith("INSERT") and "ON CONFLICT" not in adapted.upper() and "RETURNING" not in adapted.upper():
+            cur.execute("SAVEPOINT nexora_init")
             try:
                 cur.execute(adapted.rstrip().rstrip(";") + " RETURNING id", args)
                 row = cur.fetchone()
+                cur.execute("RELEASE SAVEPOINT nexora_init")
                 cur._pg_lastrowid = row[0] if row else 0
                 return cur
             except Exception:
-                self.conn.rollback()
+                # Undo only this statement so earlier seed rows in the transaction survive.
+                cur.execute("ROLLBACK TO SAVEPOINT nexora_init")
         cur.execute(adapted, args)
         cur._pg_lastrowid = 0
         return cur
 
     def executemany(self, sql, seq):
-        cur = self.conn.cursor(cursor_factory=psycopg2.extensions.cursor)
+        cur = self.conn.cursor(cursor_factory=_InitCursor)
         adapted = _adapt_sql(sql)
         for args in seq:
             cur.execute(adapted, args)
@@ -475,6 +485,9 @@ def init_db(app):
                 cur.execute(stmt)
         raw.commit()
         con = _PgInitWrap(raw)
+
+        def ensure_column(table, name, definition):
+            con.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} {definition}")
     else:
         os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
         con = sqlite3.connect(DB_PATH)
@@ -485,20 +498,20 @@ def init_db(app):
             if name not in columns:
                 con.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
 
-        ensure_column("projects", "published", "INTEGER DEFAULT 1")
-        ensure_column("projects", "desktop_image", "TEXT")
-        ensure_column("projects", "mobile_image", "TEXT")
-        ensure_column("projects", "technologies", "TEXT")
-        ensure_column("services", "active", "INTEGER DEFAULT 1")
-        ensure_column("services", "image", "TEXT")
-        ensure_column("services", "availability", "TEXT")
-        ensure_column("messages", "business_name", "TEXT")
-        ensure_column("campaign_theme_settings", "deco_preset", "TEXT DEFAULT 'balanced'")
-        ensure_column("campaign_theme_settings", "header_effects", "INTEGER DEFAULT 1")
-        ensure_column("campaign_theme_settings", "hero_effects", "INTEGER DEFAULT 1")
-        ensure_column("campaign_theme_settings", "card_effects", "INTEGER DEFAULT 1")
-        ensure_column("campaign_theme_settings", "footer_effects", "INTEGER DEFAULT 1")
-        ensure_column("festival_campaigns", "sections_json", "TEXT DEFAULT ''")
+    ensure_column("projects", "published", "INTEGER DEFAULT 1")
+    ensure_column("projects", "desktop_image", "TEXT")
+    ensure_column("projects", "mobile_image", "TEXT")
+    ensure_column("projects", "technologies", "TEXT")
+    ensure_column("services", "active", "INTEGER DEFAULT 1")
+    ensure_column("services", "image", "TEXT")
+    ensure_column("services", "availability", "TEXT")
+    ensure_column("messages", "business_name", "TEXT")
+    ensure_column("campaign_theme_settings", "deco_preset", "TEXT DEFAULT 'balanced'")
+    ensure_column("campaign_theme_settings", "header_effects", "INTEGER DEFAULT 1")
+    ensure_column("campaign_theme_settings", "hero_effects", "INTEGER DEFAULT 1")
+    ensure_column("campaign_theme_settings", "card_effects", "INTEGER DEFAULT 1")
+    ensure_column("campaign_theme_settings", "footer_effects", "INTEGER DEFAULT 1")
+    ensure_column("festival_campaigns", "sections_json", "TEXT DEFAULT ''")
     # Remove seeded fictional clients from older starter databases.
     con.execute("DELETE FROM clients WHERE sample=1")
     con.execute("UPDATE projects SET client='' WHERE sample=1")
