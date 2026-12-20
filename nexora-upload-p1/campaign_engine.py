@@ -99,10 +99,9 @@ def get_active_campaign(preview_slug=None):
 def activate_campaign(campaign_id, actor="admin", source="admin"):
     prev = query("SELECT id, name FROM campaigns WHERE is_active=1", one=True)
     before = {"active_campaign_id": prev["id"] if prev else None}
-    db = get_db()
-    db.execute("UPDATE campaigns SET is_active=0")
-    db.execute("UPDATE campaigns SET is_active=1, updated_at=? WHERE id=?", (now(), campaign_id))
-    db.commit()
+    # Use the shared database adapter: Neon psycopg2 connections do not expose .execute().
+    execute("UPDATE campaigns SET is_active=0")
+    execute("UPDATE campaigns SET is_active=1, updated_at=? WHERE id=?", (now(), campaign_id))
     target = query("SELECT id, name FROM campaigns WHERE id=?", (campaign_id,), one=True)
     log_activity(campaign_id, "activate", f"Activated {target['name'] if target else campaign_id}", actor)
     log_revision(
@@ -236,11 +235,10 @@ def undo_revision(revision_id, actor="admin"):
 
     if etype == "campaign_activation":
         prev_id = before.get("active_campaign_id")
-        db = get_db()
-        db.execute("UPDATE campaigns SET is_active=0")
+        # Use the shared database adapter for both SQLite and Neon Postgres.
+        execute("UPDATE campaigns SET is_active=0")
         if prev_id:
-            db.execute("UPDATE campaigns SET is_active=1, updated_at=? WHERE id=?", (now(), prev_id))
-        db.commit()
+            execute("UPDATE campaigns SET is_active=1, updated_at=? WHERE id=?", (now(), prev_id))
     elif etype == "campaign_theme" and before:
         cols = [
             "primary_color", "secondary_color", "bg_accent", "banner_bg", "banner_text_color",

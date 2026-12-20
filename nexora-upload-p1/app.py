@@ -1108,7 +1108,7 @@ def admin_list(key):
 @app.route("/admin/team/settings", methods=["POST"])
 @admin_required
 def admin_team_settings():
-    require_csrf()
+    # CSRF is already validated centrally by csrf_protect() before_request.
     team_keys = [
         "team_hero_bg", "team_section_bg", "team_card_bg", "team_card_text", "team_card_muted",
         "team_banner_bg", "team_accent_color", "team_ring_style", "team_heading", "team_intro",
