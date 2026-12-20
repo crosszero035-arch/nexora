@@ -1,11 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/index.py": {
+    "app.py": {
       "includeFiles": "{static,templates}/**"
     }
-  },
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/api/index?_nexora_path=/$1" }
-  ]
+  }
 }
