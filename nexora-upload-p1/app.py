@@ -521,7 +521,9 @@ def notify_email(m):
             msg["To"] = cfg["send_to"]
             msg["Reply-To"] = m["email"]
             msg.set_content(f"Name: {m['name']}\nEmail: {m['email']}\nPhone: {m['phone']}\n"
-                            f"Service: {m['service']}\nBudget: {m['budget']}\n\n{m['message']}\n")
+                            f"Service: {m['service']}\nBudget: {m['budget']}\n"
+                            f"Selected offer: {m.get('offer_name', '')}\nOffer price: {m.get('offer_price', '')}\n"
+                            f"Campaign: {m.get('campaign_name', '')}\n\n{m['message']}\n")
             with smtplib.SMTP(cfg["host"], cfg["port"], timeout=15) as smtp:
                 smtp.starttls()
                 smtp.login(cfg["username"], cfg["password"])
@@ -578,7 +580,7 @@ def contact_post():
         m["offer_name"] = enriched.get("title") or offer_row["title"]
         m["offer_price"] = ("Custom Quote" if enriched.get("is_custom_quote") else
                             enriched.get("final_price_fmt") or enriched.get("original_price_fmt") or "Price on request")
-        m["campaign_name"] = (campaign_row.get("name") if campaign_row else "") or campaign_slug
+        m["campaign_name"] = (campaign_row["name"] if campaign_row else "") or campaign_slug
         m["service"] = m["offer_name"][:80]
         m["budget"] = ""
         msg_body += f"\n\n[Selected offer: {m['offer_name']} | Price: {m['offer_price']} | Campaign: {m['campaign_name']}]"
