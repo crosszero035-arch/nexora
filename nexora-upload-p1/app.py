@@ -133,6 +133,21 @@ with app.app_context():
             execute("INSERT INTO demo_websites (title,slug,description,category_id,subcategory_id,thumbnail,live_url,tags,featured,published,sort) VALUES (?,?,?,?,?,?,?,?,?,1,?)",
                     (title, slug, desc, cat, sub, image, link, tags, featured, sort))
 
+    # Clearly labelled preview content so the homepage feedback carousel and
+    # demo showcase can be previewed without inventing a customer endorsement.
+    if not query("SELECT id FROM feedback WHERE ip='seed:showcase-preview' LIMIT 1", one=True):
+        execute("INSERT INTO feedback (rating,category,message,ip,is_read,is_featured) VALUES (?,?,?,?,1,1)",
+                (5, "Sample preview", "SAMPLE PREVIEW — Replace this text with genuine customer feedback before presenting it as a testimonial.", "seed:showcase-preview"))
+
+    if not query("SELECT id FROM demo_websites WHERE slug='nexora-studio-preview' LIMIT 1", one=True):
+        business_category = query("SELECT id FROM demo_categories WHERE slug='business-brands' AND parent_id IS NULL", one=True)
+        if business_category:
+            execute("INSERT INTO demo_websites (title,slug,description,category_id,thumbnail,live_url,tags,featured,published,sort) VALUES (?,?,?,?,?,?,?,?,1,?)",
+                    ("NEXORA Studio Preview", "nexora-studio-preview",
+                     "A clearly labelled sample website concept for previewing the NEXORA demo showcase.",
+                     business_category["id"], "/static/img/work/saffron-cafe.jpg",
+                     "/static/demos/saffron-co/index.html", "sample, preview, business website", 1, 5))
+
 # ---------------------------------------------------------------------------
 # Settings (config.py defaults  +  anything saved in Admin → Settings)
 # ---------------------------------------------------------------------------
