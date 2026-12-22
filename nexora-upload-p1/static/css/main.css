@@ -721,3 +721,23 @@ h1,h2,h3,h4{font-family:var(--serif);font-weight:300;line-height:1.06;letter-spa
   .js [data-reveal]{opacity:1;transform:none;transition:none}
   .sheet,.sheet a.big,.nav-indicator,.faq-ans,.pricing-card,.est-total{transition:none !important}
 }
+
+/* Homepage feedback showcase */
+.nx-feedback-showcase{overflow:hidden;padding:clamp(4.5rem,8vw,8rem) 0;background:radial-gradient(ellipse at 12% 35%,rgba(112,32,203,.18),transparent 42%),radial-gradient(ellipse at 88% 65%,rgba(241,113,43,.12),transparent 38%),#08080d;color:#fff}
+.nx-feedback-heading{text-align:center;max-width:720px;margin:0 auto 2.6rem}
+.nx-feedback-kicker{font:800 .72rem/1.4 var(--sans);letter-spacing:.2em;color:var(--gold)}
+.nx-feedback-heading h2{font:400 clamp(2.5rem,6vw,5rem)/1.02 var(--serif);letter-spacing:-.045em;margin:.55rem 0}
+.nx-feedback-heading>p:last-child{color:rgba(255,255,255,.65)}
+.nx-feedback-marquee{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.nx-feedback-track{display:flex;gap:1.1rem;width:max-content;padding:.35rem 1rem 1.25rem;animation:nxFeedbackScroll 58s linear infinite}
+.nx-feedback-marquee:hover .nx-feedback-track,.nx-feedback-marquee:focus-within .nx-feedback-track{animation-play-state:paused}
+.nx-feedback-card{width:clamp(280px,32vw,420px);min-height:235px;display:flex;flex-direction:column;justify-content:space-between;padding:1.55rem;border:1px solid rgba(232,197,107,.28);border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035));box-shadow:0 18px 55px rgba(0,0,0,.24);white-space:normal}
+.nx-feedback-stars{color:var(--gold);letter-spacing:.16em;font-size:1.05rem}.nx-feedback-stars span{color:rgba(232,197,107,.35)}
+.nx-feedback-quote{font:400 clamp(1.05rem,1.5vw,1.28rem)/1.55 var(--serif);color:rgba(255,255,255,.94);margin:1.25rem 0;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.nx-feedback-meta{display:flex;justify-content:space-between;gap:.7rem;flex-wrap:wrap;color:rgba(255,255,255,.52);font:700 .66rem/1.4 var(--sans);letter-spacing:.09em;text-transform:uppercase}
+.nx-feedback-foot{display:flex;justify-content:center;margin-top:1.35rem}.nx-feedback-foot a{color:var(--gold);font-weight:800;text-decoration:none}.nx-feedback-foot a span{padding-left:.4rem}
+@keyframes nxFeedbackScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.selected-offer-note{display:grid;gap:.28rem}.selected-offer-note>span,.selected-offer-note small{font-size:.82rem;opacity:.78}.selected-offer-note strong{font-size:1.1rem}.selected-offer-note b{color:var(--gold-deep)}
+.nx-demo-advanced>summary{cursor:pointer;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;list-style:none;padding:.5rem .7rem}.nx-demo-advanced>summary::-webkit-details-marker{display:none}.nx-demo-advanced>summary span{opacity:.65;font-size:.85rem}
+@media(prefers-reduced-motion:reduce){.nx-feedback-track{animation:none}.nx-feedback-marquee{overflow-x:auto;mask-image:none}}
+@media(max-width:640px){.nx-feedback-card{width:82vw;min-height:220px}.nx-feedback-meta{font-size:.6rem}}

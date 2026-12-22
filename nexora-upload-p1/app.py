@@ -408,6 +408,7 @@ def home():
     n = len(projects)
     ctx = dict(
         showcase=projects[:2], tall=projects[2:5],
+        featured_feedback=query("SELECT rating, category, message, created_at FROM feedback WHERE is_featured=1 ORDER BY id DESC LIMIT 12"),
         case=(projects[5] if n > 5 else (projects[-1] if n else None)),
         band=(projects[6] if n > 6 else (projects[0] if n else None)),
         services=query("SELECT * FROM services WHERE active=1 ORDER BY sort, id"),
@@ -491,9 +492,17 @@ def post_detail(slug):
 
 @app.route("/contact")
 def contact():
+    offer_slug = (request.args.get("offer") or "").strip()[:100]
+    selected_offer = None
+    if offer_slug:
+        row = query("SELECT * FROM offers WHERE slug=? AND active=1", (offer_slug,), one=True)
+        if row:
+            campaign = query("SELECT * FROM campaigns WHERE id=?", (row["campaign_id"],), one=True)
+            selected_offer = ce.enrich_offer(dict(row), dict(campaign) if campaign else None)
     return render_template("contact.html", services=query("SELECT title FROM services WHERE active=1 ORDER BY sort, id"),
                            budgets=config.BUDGET_OPTIONS, ts=int(time.time()),
-                           pre_service=request.args.get("service", ""))
+                           pre_service=(selected_offer.get("title") if selected_offer else request.args.get("service", "")),
+                           selected_offer=selected_offer)
 
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
@@ -529,6 +538,9 @@ def contact_post():
     m = {k: f.get(k, "").strip() for k in ("name", "business_name", "email", "phone", "service", "budget", "message")}
     m["name"], m["email"], m["phone"] = m["name"][:80], m["email"][:120], m["phone"][:30]
     m["service"], m["budget"], m["message"] = m["service"][:80], m["budget"][:60], m["message"][:3000]
+    m["offer_name"] = ""
+    m["offer_price"] = ""
+    m["campaign_name"] = ""
 
     def reply(ok, text, code=200):
         if wants_json:
@@ -556,7 +568,21 @@ def contact_post():
     campaign_slug = (f.get("campaign_slug") or "").strip()[:100]
     festival_slug = (f.get("festival_slug") or "").strip()[:100]
     msg_body = m["message"]
-    if offer_slug or campaign_slug or festival_slug:
+    # Resolve offer name and current price from trusted database records, never from hidden form values.
+    if offer_slug:
+        offer_row = query("SELECT * FROM offers WHERE slug=? AND active=1", (offer_slug,), one=True)
+        if not offer_row:
+            return reply(False, "That offer is no longer available. Please choose a current offer and try again.", 400)
+        campaign_row = query("SELECT * FROM campaigns WHERE id=?", (offer_row["campaign_id"],), one=True)
+        enriched = ce.enrich_offer(dict(offer_row), dict(campaign_row) if campaign_row else None)
+        m["offer_name"] = enriched.get("title") or offer_row["title"]
+        m["offer_price"] = ("Custom Quote" if enriched.get("is_custom_quote") else
+                            enriched.get("final_price_fmt") or enriched.get("original_price_fmt") or "Price on request")
+        m["campaign_name"] = (campaign_row.get("name") if campaign_row else "") or campaign_slug
+        m["service"] = m["offer_name"][:80]
+        m["budget"] = ""
+        msg_body += f"\n\n[Selected offer: {m['offer_name']} | Price: {m['offer_price']} | Campaign: {m['campaign_name']}]"
+    elif offer_slug or campaign_slug or festival_slug:
         msg_body += f"\n\n[Campaign: {festival_slug or campaign_slug or 'N/A'} | Offer: {offer_slug or 'N/A'}]"
     if festival_slug:
         execute("UPDATE festival_campaigns SET inquiries_count = inquiries_count + 1 WHERE slug=?", (festival_slug,))
@@ -1015,6 +1041,16 @@ def admin_messages_csv():
         w.writerow([r["id"], r["created_at"], r["name"], r["business_name"] if "business_name" in r.keys() else "", r["email"], r["phone"], r["service"], r["budget"], r["message"]])
     return Response("\ufeff" + buf.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": "attachment; filename=nexora-messages.csv"})
+
+
+@app.route("/admin/feedback/<int:fid>/feature", methods=["POST"])
+@admin_required
+def admin_feedback_feature(fid):
+    row = query("SELECT id, is_featured FROM feedback WHERE id=?", (fid,), one=True) or abort(404)
+    featured = 0 if row["is_featured"] else 1
+    execute("UPDATE feedback SET is_featured=? WHERE id=?", (featured, fid))
+    flash("Feedback added to the homepage showcase." if featured else "Feedback removed from the homepage showcase.", "ok")
+    return redirect(url_for("admin_feedback"))
 
 
 @app.route("/admin/feedback")

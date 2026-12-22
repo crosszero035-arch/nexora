@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE TABLE IF NOT EXISTS feedback (
   id INTEGER PRIMARY KEY AUTOINCREMENT, rating INTEGER NOT NULL,
   category TEXT NOT NULL, message TEXT NOT NULL, ip TEXT,
-  is_read INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+  is_read INTEGER DEFAULT 0, is_featured INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS stats (day TEXT, path TEXT, hits INTEGER DEFAULT 0, PRIMARY KEY (day, path));
 CREATE TABLE IF NOT EXISTS team (
   id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL,
@@ -506,6 +506,7 @@ def init_db(app):
     ensure_column("services", "image", "TEXT")
     ensure_column("services", "availability", "TEXT")
     ensure_column("messages", "business_name", "TEXT")
+    ensure_column("feedback", "is_featured", "INTEGER DEFAULT 0")
     ensure_column("campaign_theme_settings", "deco_preset", "TEXT DEFAULT 'balanced'")
     ensure_column("campaign_theme_settings", "header_effects", "INTEGER DEFAULT 1")
     ensure_column("campaign_theme_settings", "hero_effects", "INTEGER DEFAULT 1")

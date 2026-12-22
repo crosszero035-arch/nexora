@@ -151,6 +151,32 @@
   </div>
 </section>
 {% endif %}
+
+{% if featured_feedback %}
+<section class="nx-feedback-showcase" aria-labelledby="nx-feedback-title">
+  <div class="wrap">
+    <div class="nx-feedback-heading">
+      <p class="nx-feedback-kicker">THE NEXORA EXPERIENCE</p>
+      <h2 id="nx-feedback-title">Words that move us.</h2>
+      <p>Real feedback shared by visitors and clients.</p>
+    </div>
+  </div>
+  <div class="nx-feedback-marquee" role="region" aria-label="Featured customer feedback">
+    <div class="nx-feedback-track">
+      {% for repeat in range(2) %}
+        {% for item in featured_feedback %}
+        <article class="nx-feedback-card" {% if repeat %}aria-hidden="true"{% endif %}>
+          <div class="nx-feedback-stars" aria-label="{{ item.rating }} out of 5 stars">{{ '★' * item.rating }}<span>{{ '☆' * (5-item.rating) }}</span></div>
+          <p class="nx-feedback-quote">“{{ item.message }}”</p>
+          <div class="nx-feedback-meta"><span>{{ item.category }}</span><span>Verified site feedback</span></div>
+        </article>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+  <div class="wrap nx-feedback-foot"><a href="{{ url_for('feedback_page') }}">Share your experience <span aria-hidden="true">↗</span></a></div>
+</section>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}

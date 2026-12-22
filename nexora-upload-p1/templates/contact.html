@@ -15,11 +15,19 @@
     <form id="contactForm" method="post" action="{{ url_for('contact_post') }}" novalidate>
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <input type="hidden" name="ts" value="{{ ts }}">
-      <input type="hidden" name="offer_slug" value="{{ request.args.get('offer', '') }}">
+      <input type="hidden" name="offer_slug" value="{{ selected_offer.slug if selected_offer else '' }}">
       <input type="hidden" name="campaign_slug" value="{{ request.args.get('campaign', '') }}">
       <input type="hidden" name="festival_slug" value="{{ request.args.get('festival', '') }}">
-      {% if request.args.get('offer') %}
-      <div class="alert ok" style="margin-bottom:1rem">Enquiring about offer: <strong>{{ request.args.get('service') or request.args.get('offer') }}</strong></div>
+      {% if selected_offer %}
+      <input type="hidden" name="selected_offer_name" value="{{ selected_offer.title }}">
+      <input type="hidden" name="selected_offer_price" value="{{ 'Custom Quote' if selected_offer.is_custom_quote else (selected_offer.final_price_fmt or selected_offer.original_price_fmt or 'Price on request') }}">
+      <div class="alert ok selected-offer-note" style="margin-bottom:1rem">
+        <span>Selected package</span><strong>{{ selected_offer.title }}</strong>
+        <b>{{ 'Custom Quote' if selected_offer.is_custom_quote else (selected_offer.final_price_fmt or selected_offer.original_price_fmt or 'Price on request') }}</b>
+        <small>Your selected offer will be included with your enquiry. No separate budget selection is needed.</small>
+      </div>
+      {% elif request.args.get('offer') %}
+      <div class="alert error" style="margin-bottom:1rem">This offer is no longer available. Please choose another package.</div>
       {% endif %}
       <div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
       <div class="two">
@@ -33,8 +41,10 @@
           <select name="service"><option value="">Choose a service</option>
           {% for s in services %}<option {% if s.title == pre_service %}selected{% endif %}>{{ s.title }}</option>{% endfor %}<option>Something else</option></select></label>
       </div>
+      {% if not selected_offer %}
       <label class="field"><span>Budget</span>
         <select name="budget"><option value="">Select a range</option>{% for b in budgets %}<option>{{ b }}</option>{% endfor %}</select></label>
+      {% endif %}
       <label class="field"><span>About your project *</span><textarea name="message" required maxlength="3000" placeholder="What are you building, and what would a great result look like?"></textarea></label>
       <div id="formAlert" role="alert"></div>
       <button class="btn btn--grad" type="submit">Send message</button>

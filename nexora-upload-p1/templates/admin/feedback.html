@@ -2,7 +2,11 @@
 {% block title %}Feedback{% endblock %}
 {% block content %}
 <div class="top"><div><h1>Feedback</h1><p class="sub" style="margin:0">Notes and ratings visitors sent through the website.</p></div></div>
-<div class="card" style="padding:.4rem"><table><thead><tr><th>Rating</th><th>Topic</th><th>Feedback</th><th>Received</th></tr></thead>
-{% for row in rows %}<tr><td aria-label="{{ row.rating }} out of 5">{{ '★' * row.rating }}{{ '☆' * (5-row.rating) }}</td><td>{{ row.category }}</td><td style="white-space:pre-wrap;min-width:260px">{{ row.message }}</td><td>{{ row.created_at[:16] }}</td></tr>
-{% else %}<tr><td colspan="4" class="sub" style="padding:2rem">No feedback yet. New feedback will appear here.</td></tr>{% endfor %}</table></div>
+<div class="card" style="padding:.4rem"><table><thead><tr><th>Rating</th><th>Topic</th><th>Feedback</th><th>Homepage showcase</th><th>Received</th></tr></thead>
+{% for row in rows %}<tr><td aria-label="{{ row.rating }} out of 5">{{ '★' * row.rating }}{{ '☆' * (5-row.rating) }}</td><td>{{ row.category }}</td><td style="white-space:pre-wrap;min-width:260px">{{ row.message }}</td><td>
+<form method="post" action="{{ url_for('admin_feedback_feature',fid=row.id) }}">
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<button class="btn sm {{ 'btn--grad' if row.is_featured else '' }}" type="submit">{{ 'Shown on home · Remove' if row.is_featured else 'Feature on homepage' }}</button>
+</form></td><td>{{ row.created_at[:16] }}</td></tr>
+{% else %}<tr><td colspan="5" class="sub" style="padding:2rem">No feedback yet. New feedback will appear here.</td></tr>{% endfor %}</table></div>
 {% endblock %}
