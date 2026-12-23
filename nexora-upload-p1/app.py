@@ -149,24 +149,6 @@ with app.app_context():
                      "/static/demos/saffron-co/index.html", "sample, preview, business website", 1, 5))
 
 
-# Keep fitness/gym demos under a dedicated top-level Gym filter. This is
-# intentionally idempotent so existing production databases are migrated too.
-with app.app_context():
-    gym_category = query("SELECT * FROM demo_categories WHERE LOWER(slug)='gym' OR LOWER(name)='gym' ORDER BY id LIMIT 1", one=True)
-    if gym_category:
-        if gym_category["parent_id"] is not None:
-            execute("UPDATE demo_categories SET parent_id=NULL, slug='gym' WHERE id=?", (gym_category["id"],))
-            gym_category = query("SELECT * FROM demo_categories WHERE id=?", (gym_category["id"],), one=True)
-    else:
-        gym_id = execute("INSERT INTO demo_categories (name,slug,description,parent_id,active,sort) VALUES (?,?,?,?,1,15)",
-                         ("Gym", "gym", "Fitness clubs, gyms and personal training websites.", None))
-        gym_category = query("SELECT * FROM demo_categories WHERE id=?", (gym_id,), one=True)
-    if gym_category:
-        execute("""UPDATE demo_websites SET category_id=?, subcategory_id=NULL
-                   WHERE LOWER(title) LIKE '%gym%' OR LOWER(title) LIKE '%fitness%'
-                      OR LOWER(tags) LIKE '%gym%' OR LOWER(tags) LIKE '%fitness%'""",
-                (gym_category["id"],))
-
 # ---------------------------------------------------------------------------
 # Settings (config.py defaults  +  anything saved in Admin → Settings)
 # ---------------------------------------------------------------------------
@@ -2001,6 +1983,23 @@ def admin_festival_delete(fid):
 
 # ---------------------------------------------------------------------------
 # DEMO SHOWCASE — separate from the existing Work portfolio
+def _ensure_gym_demo_category():
+    """Create/promote Gym as a main filter and keep fitness demos inside it."""
+    gym = query("SELECT * FROM demo_categories WHERE LOWER(slug)='gym' OR LOWER(name)='gym' ORDER BY id LIMIT 1", one=True)
+    if gym:
+        if gym["parent_id"] is not None:
+            execute("UPDATE demo_categories SET parent_id=NULL, active=1 WHERE id=?", (gym["id"],))
+    else:
+        gym_id = execute("INSERT INTO demo_categories (name,slug,description,parent_id,active,sort) VALUES (?,?,?,?,1,15)",
+                         ("Gym", "gym", "Fitness clubs, gyms and personal training websites.", None))
+        gym = query("SELECT * FROM demo_categories WHERE id=?", (gym_id,), one=True)
+    if gym:
+        execute("""UPDATE demo_websites SET category_id=?, subcategory_id=NULL
+                   WHERE LOWER(title) LIKE '%gym%' OR LOWER(title) LIKE '%fitness%'
+                      OR LOWER(tags) LIKE '%gym%' OR LOWER(tags) LIKE '%fitness%'""",
+                (gym["id"],))
+
+
 # ---------------------------------------------------------------------------
 def _demo_slug(value):
     value = re.sub(r'[^a-z0-9]+', '-', (value or '').lower()).strip('-')
@@ -2016,6 +2015,7 @@ def _unique_demo_slug(table, value, rid=None):
 
 @app.route('/demo')
 def demo_showcase():
+    _ensure_gym_demo_category()
     categories = [dict(r) for r in query("SELECT * FROM demo_categories WHERE active=1 ORDER BY sort,id")]
     parents = [c for c in categories if not c.get('parent_id')]
     children = {}
@@ -2040,6 +2040,7 @@ def demo_showcase():
 @app.route('/admin/demos', methods=['GET'])
 @admin_required
 def admin_demos():
+    _ensure_gym_demo_category()
     categories = query("SELECT c.*, p.name parent_name FROM demo_categories c LEFT JOIN demo_categories p ON p.id=c.parent_id ORDER BY COALESCE(c.parent_id,c.id), c.parent_id IS NOT NULL,c.sort,c.id")
     demos = query("SELECT d.*, c.name category_name, sc.name subcategory_name FROM demo_websites d JOIN demo_categories c ON c.id=d.category_id LEFT JOIN demo_categories sc ON sc.id=d.subcategory_id ORDER BY d.sort,d.id DESC")
     parents = query("SELECT * FROM demo_categories WHERE parent_id IS NULL ORDER BY sort,id")
@@ -2101,7 +2102,7 @@ def admin_demo_save():
     title=(f.get('title') or '').strip()[:140]
     url=(f.get('live_url') or '').strip()[:1000]
     cat=f.get('category_id',type=int); sub=f.get('subcategory_id',type=int) or None
-    if not title or not cat or not url or not (re.match(r'^https?://[^\s]+
+    if not title or not cat or not url or not (re.fullmatch(r'https?://\S+', url, re.I) or (url.startswith('/') and not url.startswith('//') and '..' not in url.split('/') and not any(ord(ch) < 32 for ch in url))):
         flash('Enter a title, main category and valid http/https live URL.','error'); return redirect(url_for('admin_demos',edit=rid) if rid else url_for('admin_demos'))
     if not query("SELECT id FROM demo_categories WHERE id=? AND parent_id IS NULL",(cat,),one=True):
         flash('Choose a valid main category.','error'); return redirect(url_for('admin_demos',edit=rid) if rid else url_for('admin_demos'))
