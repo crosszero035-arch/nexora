@@ -420,7 +420,9 @@ def approve_ai_proposal(history_id, actor="admin"):
 def reject_ai_proposal(history_id):
     execute("UPDATE ai_action_history SET status='rejected', resolved_at=? WHERE id=? AND status='pending'", (now(), history_id))
 
-\n\ndef generate_demo_copy(title, category, live_url="", tags=""):
+
+
+def generate_demo_copy(title, category, live_url="", tags=""):
     """Generate editable demo showcase copy using the configured NEXORA AI provider."""
     status = get_ai_provider_status()
     if not status["configured"]:

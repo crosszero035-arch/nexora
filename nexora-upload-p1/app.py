@@ -2101,7 +2101,45 @@ def admin_demo_save():
     title=(f.get('title') or '').strip()[:140]
     url=(f.get('live_url') or '').strip()[:1000]
     cat=f.get('category_id',type=int); sub=f.get('subcategory_id',type=int) or None
-    if not title or not cat or not url or not re.match(r'^https?://[^\s]+$',url,re.I):
+    if not title or not cat or not url or not (re.match(r'^https?://[^\s]+
+        flash('Enter a title, main category and valid http/https live URL.','error'); return redirect(url_for('admin_demos',edit=rid) if rid else url_for('admin_demos'))
+    if not query("SELECT id FROM demo_categories WHERE id=? AND parent_id IS NULL",(cat,),one=True):
+        flash('Choose a valid main category.','error'); return redirect(url_for('admin_demos',edit=rid) if rid else url_for('admin_demos'))
+    if sub and not query("SELECT id FROM demo_categories WHERE id=? AND parent_id=?",(sub,cat),one=True):
+        flash('The subcategory must belong to the selected main category.','error'); return redirect(url_for('admin_demos',edit=rid) if rid else url_for('admin_demos'))
+    thumb=old['thumbnail'] if old else ''
+    up=request.files.get('thumbnail')
+    try:
+        if up and up.filename:
+            thumb='/static/'+save_upload(up)
+    except ValueError as exc:
+        flash(str(exc),'error'); return redirect(url_for('admin_demos',edit=rid) if rid else url_for('admin_demos'))
+    slug=_unique_demo_slug('demo_websites',f.get('slug') or title,rid)
+    vals=(title,slug,(f.get('description') or '').strip()[:1000],cat,sub,thumb,url,(f.get('tags') or '').strip()[:500],1 if f.get('featured') else 0,1 if f.get('published') else 0,f.get('sort',type=int) or 100,db.now())
+    if rid:
+        execute("UPDATE demo_websites SET title=?,slug=?,description=?,category_id=?,subcategory_id=?,thumbnail=?,live_url=?,tags=?,featured=?,published=?,sort=?,updated_at=? WHERE id=?",vals+(rid,))
+        flash('Demo updated successfully.','ok')
+    else:
+        execute("INSERT INTO demo_websites (title,slug,description,category_id,subcategory_id,thumbnail,live_url,tags,featured,published,sort,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",vals)
+        flash('Demo added successfully.','ok')
+    return redirect(url_for('admin_demos'))
+
+@app.route('/admin/demos/<int:rid>/delete', methods=['POST'])
+@admin_required
+def admin_demo_delete(rid):
+    row=query("SELECT id FROM demo_websites WHERE id=?",(rid,),one=True) or abort(404)
+    execute("DELETE FROM demo_websites WHERE id=?",(rid,)); flash('Demo deleted.','ok')
+    return redirect(url_for('admin_demos'))
+
+
+import cms
+cms.register(app, query, execute, admin_required, save_upload, csrf_token)
+
+if __name__ == "__main__":
+    print(f"\n  {config.SITE_NAME} is running  ->  http://{config.HOST}:{config.PORT}")
+    print(f"  Admin panel                ->  http://{config.HOST}:{config.PORT}/admin\n  (press Ctrl+C to stop)\n")
+    app.run(host=config.HOST, port=config.PORT, debug=config.DEBUG)
+,url,re.I) or (url.startswith('/') and not url.startswith('//') and '..' not in url.split('/') and not any(ord(ch) < 32 for ch in url))):
         flash('Enter a title, main category and valid http/https live URL.','error'); return redirect(url_for('admin_demos',edit=rid) if rid else url_for('admin_demos'))
     if not query("SELECT id FROM demo_categories WHERE id=? AND parent_id IS NULL",(cat,),one=True):
         flash('Choose a valid main category.','error'); return redirect(url_for('admin_demos',edit=rid) if rid else url_for('admin_demos'))
