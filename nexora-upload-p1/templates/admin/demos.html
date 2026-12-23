@@ -1,9 +1,132 @@
-{% extends 'admin/base.html' %}{% block title %}Demo Showcase{% endblock %}{% block content %}
-<header class="page-head"><div><p class="eyebrow">CONTENT MANAGEMENT</p><h1>Demo Showcase</h1><p>Add, edit and publish demo websites here. Fill in the name, category, live URL and optional thumbnail. Advanced category setup is tucked away below. This is separate from Work.</p></div><a class="btn" href="{{ url_for('demo_showcase') }}" target="_blank" rel="noopener">View showcase ↗</a></header>
-<div class="stats-grid"><div class="stat"><span>Main categories</span><strong>{{ parents|length }}</strong></div><div class="stat"><span>All categories</span><strong>{{ categories|length }}</strong></div><div class="stat"><span>Total demos</span><strong>{{ demos|length }}</strong></div><div class="stat"><span>Published</span><strong>{{ demos|selectattr('published')|list|length }}</strong></div></div>
-<details class="panel nx-demo-advanced" {% if edit_category %}open{% endif %}><summary><strong>{{ 'Edit category / subcategory' if edit_category else 'Advanced: categories & subcategories' }}</strong><span>Only open this when you need to organise demo filters.</span></summary><div class="panel-head"><h2>{{ 'Edit category / subcategory' if edit_category else 'Add category / subcategory' }}</h2></div><form method="post" action="{{ url_for('admin_demo_category_save') }}" class="form-grid"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% if edit_category %}<input type="hidden" name="category_id" value="{{ edit_category.id }}">{% endif %}<label>Category name<input name="name" required maxlength="100" placeholder="e.g. Classes & Education" value="{{ edit_category.name if edit_category else '' }}"></label><label>Parent category (leave blank for main category)<select name="parent_id"><option value="">Main category</option>{% for p in parents %}{% if not edit_category or p.id != edit_category.id %}<option value="{{ p.id }}" {% if edit_category and edit_category.parent_id==p.id %}selected{% endif %}>{{ p.name }}</option>{% endif %}{% endfor %}</select></label><label>Description<input name="description" maxlength="500" value="{{ edit_category.description if edit_category else '' }}"></label><label>Display order<input name="sort" type="number" value="{{ edit_category.sort if edit_category else 100 }}"></label><label class="check"><input type="checkbox" name="active" {% if not edit_category or edit_category.active %}checked{% endif %}> Active</label><div class="full"><button class="btn btn--grad" type="submit">{{ 'Save category' if edit_category else 'Create category' }}</button>{% if edit_category %} <a class="btn" href="{{ url_for('admin_demos') }}">Cancel</a>{% endif %}</div></form>
-<section class="panel"><div class="panel-head"><h2>Categories</h2></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Parent</th><th>Status</th><th>Actions</th></tr></thead><tbody>{% for c in categories %}<tr><td><strong>{{ c.name }}</strong><br><small>{{ c.slug }}</small></td><td>{{ 'Subcategory' if c.parent_id else 'Main category' }}</td><td>{{ c.parent_name or '—' }}</td><td>{{ 'Active' if c.active else 'Hidden' }}</td><td><a class="btn sm" href="{{ url_for('admin_demos',category_edit=c.id) }}#demo-form">Edit</a> <form method="post" action="{{ url_for('admin_demo_category_delete',cid=c.id) }}" data-confirm="Delete this category? It must not contain demos or subcategories."><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn sm danger" type="submit">Delete</button></form></td></tr>{% else %}<tr><td colspan="5">No categories yet.</td></tr>{% endfor %}</tbody></table></div></section></details>
-<section class="panel" id="demo-form"><div class="panel-head"><h2>{{ 'Edit demo' if edit_demo else 'Add a demo website' }}</h2></div><form method="post" action="{{ url_for('admin_demo_save') }}" enctype="multipart/form-data" class="form-grid"> <input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% if edit_demo %}<input type="hidden" name="demo_id" value="{{ edit_demo.id }}">{% endif %}<label>Website name<input name="title" required maxlength="140" value="{{ edit_demo.title if edit_demo else '' }}"></label><label>Slug (optional)<input name="slug" value="{{ edit_demo.slug if edit_demo else '' }}" placeholder="auto-generated"></label><label>Main category<select name="category_id" id="demoCategory" required><option value="">Choose category</option>{% for p in parents %}<option value="{{ p.id }}" {% if edit_demo and edit_demo.category_id==p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label><label>Subcategory<select name="subcategory_id" id="demoSubcategory"><option value="">No subcategory</option>{% for c in categories if c.parent_id %}<option value="{{ c.id }}" data-parent="{{ c.parent_id }}" {% if edit_demo and edit_demo.subcategory_id==c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label><label class="full">Short description<textarea name="description" rows="3" maxlength="1000">{{ edit_demo.description if edit_demo else '' }}</textarea></label><label>Live demo URL<input type="url" name="live_url" required placeholder="https://example.com" value="{{ edit_demo.live_url if edit_demo else '' }}"></label><label>Thumbnail image<input type="file" name="thumbnail" accept="image/png,image/jpeg,image/webp,image/gif">{% if edit_demo and edit_demo.thumbnail %}<small>Current: {{ edit_demo.thumbnail }}</small>{% endif %}</label><label>Tags<input name="tags" value="{{ edit_demo.tags if edit_demo else '' }}" placeholder="JEE, coaching, education"></label><label>Display order<input type="number" name="sort" value="{{ edit_demo.sort if edit_demo else 100 }}"></label><label class="check"><input type="checkbox" name="featured" {% if edit_demo and edit_demo.featured %}checked{% endif %}> Featured</label><label class="check"><input type="checkbox" name="published" {% if not edit_demo or edit_demo.published %}checked{% endif %}> Published</label><div class="full"><button class="btn btn--grad" type="submit">{{ 'Save changes' if edit_demo else 'Add demo website' }}</button>{% if edit_demo %} <a class="btn" href="{{ url_for('admin_demos') }}">Cancel edit</a>{% endif %}</div></form></section>
-<section class="panel"><div class="panel-head"><h2>All demo websites</h2></div><div class="table-wrap"><table><thead><tr><th>Demo</th><th>Category</th><th>Live URL</th><th>Status</th><th>Actions</th></tr></thead><tbody>{% for d in demos %}<tr><td><strong>{{ d.title }}</strong><br><small>{{ d.slug }}</small></td><td>{{ d.category_name }}{% if d.subcategory_name %} / {{ d.subcategory_name }}{% endif %}</td><td><a href="{{ d.live_url }}" target="_blank" rel="noopener">Open ↗</a></td><td>{{ 'Published' if d.published else 'Draft' }}</td><td><a class="btn sm" href="{{ url_for('admin_demos',edit=d.id) }}#demo-form">Edit</a> <form method="post" action="{{ url_for('admin_demo_delete',rid=d.id) }}" style="display:inline" data-confirm="Delete this demo website?"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn sm danger" type="submit">Delete</button></form></td></tr>{% else %}<tr><td colspan="5">No demo websites added yet.</td></tr>{% endfor %}</tbody></table></div></section>
-<script>(function(){var c=document.getElementById('demoCategory'),s=document.getElementById('demoSubcategory');if(!c||!s)return;function filter(){Array.from(s.options).forEach(function(o){if(!o.value)return;o.hidden=o.dataset.parent!==c.value;if(o.hidden&&o.selected)s.value='';});}c.addEventListener('change',filter);filter();})();</script>
+{% extends 'admin/base.html' %}
+{% block title %}Demo Showcase{% endblock %}
+{% block content %}
+<header class="nx-page-head">
+  <div><span class="admin-kicker">CONTENT MANAGEMENT</span><h1>Demo Showcase</h1>
+  <p class="nx-muted">Add your website demos, write descriptions with NEXORA AI, and control what visitors see.</p></div>
+  <a class="btn" href="{{ url_for('demo_showcase') }}" target="_blank" rel="noopener">View live showcase ↗</a>
+</header>
+
+<div class="nx-demo-stats">
+  <div class="nx-demo-stat"><span>Main categories</span><strong>{{ parents|length }}</strong></div>
+  <div class="nx-demo-stat"><span>All categories</span><strong>{{ categories|length }}</strong></div>
+  <div class="nx-demo-stat"><span>Total demos</span><strong>{{ demos|length }}</strong></div>
+  <div class="nx-demo-stat"><span>Published</span><strong>{{ demos|selectattr('published')|list|length }}</strong></div>
+</div>
+
+<section class="nx-demo-panel" id="demo-form">
+  <div class="nx-demo-panel-head"><div><span class="admin-kicker">{{ 'UPDATE EXISTING DEMO' if edit_demo else 'ADD NEW WEBSITE' }}</span>
+    <h2>{{ 'Edit demo' if edit_demo else 'Create a demo card' }}</h2>
+    <p>Only the name, category and live link are required. Add a description and thumbnail to make the showcase look complete.</p></div></div>
+  <form method="post" action="{{ url_for('admin_demo_save') }}" enctype="multipart/form-data" id="demoEditor">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% if edit_demo %}<input type="hidden" name="demo_id" value="{{ edit_demo.id }}">{% endif %}
+    <div class="nx-demo-form-grid">
+      <label class="nx-demo-field">Website / demo name
+        <input name="title" id="demoTitle" required maxlength="140" placeholder="e.g. Iron Forge Fitness" value="{{ edit_demo.title if edit_demo else '' }}">
+      </label>
+      <label class="nx-demo-field">Main category
+        <select name="category_id" id="demoCategory" required><option value="">Choose a category</option>
+          {% for p in parents %}<option value="{{ p.id }}" {% if edit_demo and edit_demo.category_id==p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="nx-demo-field">Subcategory <span class="nx-optional">Optional</span>
+        <select name="subcategory_id" id="demoSubcategory"><option value="">No subcategory</option>
+          {% for c in categories if c.parent_id %}<option value="{{ c.id }}" data-parent="{{ c.parent_id }}" {% if edit_demo and edit_demo.subcategory_id==c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="nx-demo-field nx-demo-wide">Live demo URL
+        <input type="text" name="live_url" id="demoLiveUrl" required placeholder="https://your-demo.com or /static/demos/example/index.html" value="{{ edit_demo.live_url if edit_demo else '' }}">
+        <small>Paste a public URL or a website path inside NEXORA.</small>
+      </label>
+      <label class="nx-demo-field nx-demo-wide">Description
+        <textarea name="description" id="demoDescription" rows="4" maxlength="1000" placeholder="Explain what this demo website includes and who it is for…">{{ edit_demo.description if edit_demo else '' }}</textarea>
+      </label>
+      <label class="nx-demo-field">Thumbnail image
+        <input type="file" name="thumbnail" accept="image/png,image/jpeg,image/webp,image/gif">
+        {% if edit_demo and edit_demo.thumbnail %}<small>Current image: {{ edit_demo.thumbnail }}</small>{% else %}<small>Use a 16:9 screenshot for the best result.</small>{% endif %}
+      </label>
+      <label class="nx-demo-field">Tags <span class="nx-optional">Optional</span>
+        <input name="tags" id="demoTags" value="{{ edit_demo.tags if edit_demo else '' }}" placeholder="fitness, gym, coaching">
+      </label>
+    </div>
+    <div class="nx-demo-options">
+      <label class="nx-demo-check"><input type="checkbox" name="featured" {% if edit_demo and edit_demo.featured %}checked{% endif %}><span>Feature this demo</span></label>
+      <label class="nx-demo-check"><input type="checkbox" name="published" {% if not edit_demo or edit_demo.published %}checked{% endif %}><span>Publish on website</span></label>
+      <label class="nx-demo-field nx-demo-order">Display order <input type="number" name="sort" value="{{ edit_demo.sort if edit_demo else 100 }}"></label>
+    </div>
+    <div class="nx-demo-actions">
+      <button class="btn nx-ai-btn" type="button" id="generateDemoCopy">✦ Write description with NEXORA AI</button>
+      <span id="demoAiStatus" class="nx-demo-status" role="status"></span>
+      <span class="nx-demo-spacer"></span>
+      <a class="btn" href="{{ url_for('admin_demos') }}">Cancel</a>
+      <button class="btn pri" type="submit">{{ 'Save changes' if edit_demo else 'Add demo to showcase' }}</button>
+    </div>
+  </form>
+</section>
+
+<section class="nx-demo-list">
+  <div class="nx-demo-list-head"><div><span class="admin-kicker">YOUR PORTFOLIO</span><h2>All demo websites</h2></div><span class="nx-demo-count">{{ demos|length }} total</span></div>
+  {% for d in demos %}
+  <article class="nx-demo-row">
+    <div class="nx-demo-thumb">{% if d.thumbnail %}<img src="{{ d.thumbnail if d.thumbnail.startswith('http') or d.thumbnail.startswith('/') else url_for('static',filename=d.thumbnail) }}" alt="">{% else %}<span>N.</span>{% endif %}</div>
+    <div class="nx-demo-row-copy"><div class="nx-demo-row-top"><strong>{{ d.title }}</strong><span class="nx-demo-pill {{ 'is-live' if d.published else '' }}">{{ 'Published' if d.published else 'Draft' }}</span>{% if d.featured %}<span class="nx-demo-pill is-featured">Featured</span>{% endif %}</div>
+      <p>{{ d.description or 'No description yet — edit this demo or use NEXORA AI to write one.' }}</p>
+      <small>{{ d.category_name }}{% if d.subcategory_name %} / {{ d.subcategory_name }}{% endif %} · {{ d.slug }}</small>
+    </div>
+    <div class="nx-demo-row-actions"><a class="btn sm" href="{{ url_for('admin_demos',edit=d.id) }}#demo-form">Edit</a><a class="btn sm" href="{{ d.live_url }}" target="_blank" rel="noopener">Open ↗</a>
+      <form method="post" action="{{ url_for('admin_demo_delete',rid=d.id) }}" data-confirm="Delete this demo website?"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn sm danger" type="submit">Delete</button></form>
+    </div>
+  </article>
+  {% else %}<div class="nx-demo-empty">No demos yet. Add your first demo above.</div>{% endfor %}
+</section>
+
+<details class="nx-demo-advanced" {% if edit_category %}open{% endif %}>
+  <summary><span><strong>Advanced category manager</strong><small>Create or edit main categories and subcategories.</small></span><span>＋</span></summary>
+  <div class="nx-demo-advanced-body">
+    <form method="post" action="{{ url_for('admin_demo_category_save') }}" class="nx-demo-form-grid">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% if edit_category %}<input type="hidden" name="category_id" value="{{ edit_category.id }}">{% endif %}
+      <label class="nx-demo-field">Category name<input name="name" required maxlength="100" placeholder="e.g. Classes & Education" value="{{ edit_category.name if edit_category else '' }}"></label>
+      <label class="nx-demo-field">Parent category<select name="parent_id"><option value="">Main category</option>{% for p in parents %}{% if not edit_category or p.id != edit_category.id %}<option value="{{ p.id }}" {% if edit_category and edit_category.parent_id==p.id %}selected{% endif %}>{{ p.name }}</option>{% endif %}{% endfor %}</select></label>
+      <label class="nx-demo-field nx-demo-wide">Description<input name="description" maxlength="500" value="{{ edit_category.description if edit_category else '' }}"></label>
+      <label class="nx-demo-field">Display order<input name="sort" type="number" value="{{ edit_category.sort if edit_category else 100 }}"></label>
+      <label class="nx-demo-check"><input type="checkbox" name="active" {% if not edit_category or edit_category.active %}checked{% endif %}><span>Active</span></label>
+      <div class="nx-demo-wide nx-demo-actions"><button class="btn pri" type="submit">{{ 'Save category' if edit_category else 'Create category' }}</button>{% if edit_category %}<a class="btn" href="{{ url_for('admin_demos') }}">Cancel</a>{% endif %}</div>
+    </form>
+    <div class="nx-demo-category-list">{% for c in categories %}<div><span><strong>{{ c.name }}</strong><small>{{ 'Subcategory of ' ~ c.parent_name if c.parent_id else 'Main category' }} · {{ 'Active' if c.active else 'Hidden' }}</small></span><a class="btn sm" href="{{ url_for('admin_demos',category_edit=c.id) }}#demo-form">Edit</a></div>{% endfor %}</div>
+  </div>
+</details>
+
+<script>
+(function(){
+  var category=document.getElementById('demoCategory'), sub=document.getElementById('demoSubcategory');
+  function syncSubcategories(){
+    if(!category||!sub)return;
+    Array.from(sub.options).forEach(function(option){
+      if(!option.value)return;
+      var visible=option.dataset.parent===category.value;
+      option.hidden=!visible;
+      option.disabled=!visible;
+      if(!visible&&option.selected)sub.value='';
+    });
+  }
+  if(category){category.addEventListener('change',syncSubcategories);syncSubcategories();}
+  var button=document.getElementById('generateDemoCopy'),status=document.getElementById('demoAiStatus');
+  if(button)button.addEventListener('click',async function(){
+    var title=document.getElementById('demoTitle').value.trim();
+    var selected=category&&category.selectedOptions[0]?category.selectedOptions[0].textContent.trim():'';
+    if(!title||!category.value){status.textContent='Enter a demo name and choose its category first.';return;}
+    button.disabled=true;status.textContent='NEXORA AI is writing your demo copy…';
+    try{
+      var response=await fetch('{{ url_for("admin_demo_ai_draft") }}',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':document.querySelector('#demoEditor [name="_csrf"]').value},body:JSON.stringify({title:title,category:selected,live_url:document.getElementById('demoLiveUrl').value,tags:document.getElementById('demoTags').value})});
+      var data=await response.json();
+      if(!response.ok)throw new Error(data.error||'AI request failed');
+      document.getElementById('demoDescription').value=data.description||'';
+      if(data.tags)document.getElementById('demoTags').value=data.tags;
+      status.textContent='Description and tags added. Review them, then save.';
+    }catch(error){status.textContent=error.message;}
+    finally{button.disabled=false;}
+  });
+})();
+</script>
 {% endblock %}

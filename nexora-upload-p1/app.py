@@ -148,6 +148,25 @@ with app.app_context():
                      business_category["id"], "/static/img/work/saffron-cafe.jpg",
                      "/static/demos/saffron-co/index.html", "sample, preview, business website", 1, 5))
 
+
+# Keep fitness/gym demos under a dedicated top-level Gym filter. This is
+# intentionally idempotent so existing production databases are migrated too.
+with app.app_context():
+    gym_category = query("SELECT * FROM demo_categories WHERE LOWER(slug)='gym' OR LOWER(name)='gym' ORDER BY id LIMIT 1", one=True)
+    if gym_category:
+        if gym_category["parent_id"] is not None:
+            execute("UPDATE demo_categories SET parent_id=NULL, slug='gym' WHERE id=?", (gym_category["id"],))
+            gym_category = query("SELECT * FROM demo_categories WHERE id=?", (gym_category["id"],), one=True)
+    else:
+        gym_id = execute("INSERT INTO demo_categories (name,slug,description,parent_id,active,sort) VALUES (?,?,?,?,1,15)",
+                         ("Gym", "gym", "Fitness clubs, gyms and personal training websites.", None))
+        gym_category = query("SELECT * FROM demo_categories WHERE id=?", (gym_id,), one=True)
+    if gym_category:
+        execute("""UPDATE demo_websites SET category_id=?, subcategory_id=NULL
+                   WHERE LOWER(title) LIKE '%gym%' OR LOWER(title) LIKE '%fitness%'
+                      OR LOWER(tags) LIKE '%gym%' OR LOWER(tags) LIKE '%fitness%'""",
+                (gym_category["id"],))
+
 # ---------------------------------------------------------------------------
 # Settings (config.py defaults  +  anything saved in Admin → Settings)
 # ---------------------------------------------------------------------------
@@ -2027,6 +2046,22 @@ def admin_demos():
     edit_category = query("SELECT * FROM demo_categories WHERE id=?", (request.args.get('category_edit', type=int),), one=True) if request.args.get('category_edit', type=int) else None
     return render_template('admin/demos.html', categories=categories, demos=demos, parents=parents, edit_category=edit_category,
                            edit_demo=query("SELECT * FROM demo_websites WHERE id=?", (request.args.get('edit',type=int),), one=True) if request.args.get('edit',type=int) else None)
+
+
+@app.route("/admin/demos/ai-draft", methods=["POST"])
+@admin_required
+def admin_demo_ai_draft():
+    payload = request.get_json(silent=True) or {}
+    title = (payload.get("title") or "").strip()[:140]
+    category = (payload.get("category") or "").strip()[:100]
+    live_url = (payload.get("live_url") or "").strip()[:1000]
+    tags = (payload.get("tags") or "").strip()[:500]
+    if not title or not category:
+        return jsonify({"error": "Enter a demo name and choose a category first."}), 400
+    result, error = nai.generate_demo_copy(title, category, live_url, tags)
+    if error:
+        return jsonify({"error": error}), 503
+    return jsonify(result)
 
 @app.route('/admin/demos/category', methods=['POST'])
 @admin_required

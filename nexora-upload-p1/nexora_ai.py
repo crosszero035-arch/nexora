@@ -419,3 +419,30 @@ def approve_ai_proposal(history_id, actor="admin"):
 
 def reject_ai_proposal(history_id):
     execute("UPDATE ai_action_history SET status='rejected', resolved_at=? WHERE id=? AND status='pending'", (now(), history_id))
+
+\n\ndef generate_demo_copy(title, category, live_url="", tags=""):
+    """Generate editable demo showcase copy using the configured NEXORA AI provider."""
+    status = get_ai_provider_status()
+    if not status["configured"]:
+        return None, f"NEXORA AI is not configured yet ({status['env_name']} missing)."
+    system_prompt = (
+        "You are NEXORA's website copywriter. Write concise, accurate portfolio-demo copy. "
+        "Do not invent clients, results, awards, testimonials, or business facts. "
+        "Return only JSON with keys description and tags. Description should be 2 short sentences, "
+        "polished and specific to the demo title/category. Tags should be 3-6 comma-separated keywords."
+    )
+    user_prompt = json.dumps({
+        "demo_name": title, "category": category, "live_url": live_url, "existing_tags": tags
+    }, ensure_ascii=False)
+    try:
+        raw, error = _call_llm_json(status["provider"], status["model"], system_prompt, user_prompt)
+        if error:
+            return None, error
+        data = _extract_json(raw)
+        description = str(data.get("description") or "").strip()[:1000]
+        generated_tags = str(data.get("tags") or "").strip()[:500]
+        if not description:
+            return None, "AI returned an empty description. Please try again."
+        return {"description": description, "tags": generated_tags}, None
+    except Exception as exc:
+        return None, f"AI could not generate demo copy: {str(exc)[:220]}"
